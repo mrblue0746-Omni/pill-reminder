@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.example.pillreminder.ui
 
 import androidx.compose.foundation.background
@@ -23,16 +25,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,10 +51,12 @@ import com.example.pillreminder.data.Pill
 import com.example.pillreminder.util.AdherenceDay
 import com.example.pillreminder.util.AdherenceSummary
 import com.example.pillreminder.util.ScheduleUtils
+import com.example.pillreminder.report.ReportSharer
 import com.example.pillreminder.util.computeAdherence
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import android.widget.Toast
 
 @Composable
 fun HistoryScreen(
@@ -100,6 +112,14 @@ fun HistoryScreen(
 
         item(key = "chart") {
             WeeklyChartCard(days = sevenDay.days, today = today, skipped = skippedLast7)
+        }
+
+        item(key = "report") {
+            AdherenceReportCard(
+                pills = pills,
+                logs = logs,
+                today = today
+            )
         }
 
         item(key = "recent_header") {
@@ -325,5 +345,76 @@ private fun dayHeading(dateKey: String, today: LocalDate): String {
         today -> "Today · ${ScheduleUtils.formatFriendlyDate(date)}"
         today.minusDays(1) -> "Yesterday · ${ScheduleUtils.formatFriendlyDate(date)}"
         else -> ScheduleUtils.formatFriendlyDate(date)
+    }
+}
+
+@Composable
+private fun AdherenceReportCard(
+    pills: List<Pill>,
+    logs: List<DoseLog>,
+    today: LocalDate
+) {
+    var rangeDays by rememberSaveable { mutableIntStateOf(30) }
+    val context = LocalContext.current
+    fun share(format: String) {
+        runCatching {
+            if (format == "csv") {
+                ReportSharer.shareCsv(context, pills, logs, today, rangeDays)
+            } else {
+                ReportSharer.sharePdf(context, pills, logs, today, rangeDays)
+            }
+        }.onFailure { error ->
+            Toast.makeText(
+                context,
+                "Could not create report: ${error.message ?: "unknown error"}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(
+                text = "Adherence report",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Share a summary of your doses and daily adherence as a spreadsheet (CSV) or a printable PDF. Files are created on your device and only leave the app through the share sheet you choose.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = rangeDays == 7,
+                    onClick = { rangeDays = 7 },
+                    label = { Text("7 days") }
+                )
+                FilterChip(
+                    selected = rangeDays == 30,
+                    onClick = { rangeDays = 30 },
+                    label = { Text("30 days") }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { share("csv") },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Share CSV") }
+                OutlinedButton(
+                    onClick = { share("pdf") },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Share PDF") }
+            }
+        }
     }
 }
