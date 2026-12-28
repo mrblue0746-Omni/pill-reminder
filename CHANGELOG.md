@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Local backup and restore to a file chosen with Android's Storage Access Framework: plain JSON or
+  password-encrypted with AES-256-GCM (PBKDF2-HMAC-SHA256), with replace-all or merge restore.
+- Multiple daily doses per medicine (for example 08:00 and 20:00), each logged independently with
+  undo support and preserved through a real Room 4 → 5 migration.
+- Stock forecasting and daily refill reminders with a low-stock threshold and separate notification
+  channel.
+- Home-screen widget showing today's date, dose progress, next or due dose and refill warnings, with
+  tap-to-open Today and a refresh action.
+- Shareable CSV and PDF adherence reports covering 7 or 30 days, generated offline on-device.
+- Optional app lock with a locally hashed 4–8 digit PIN, accessibility improvements and per-app
+  language selection (English and Español).
+
 ## v1.0.0 — 2026-12-28
 
 - Initial public release of Pill Reminder & Tracker.

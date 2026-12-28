@@ -19,16 +19,27 @@ summarises your adherence. Offline-first, no ads, no tracking and no network per
 - **Today** — today's doses grouped by time; mark **Taken**/**Skipped** (both undoable), log
   as-needed medicines, and see low-stock badges. Notification actions include **Take**, **Skip**
   and **Snooze 10 min**.
-- **Medicines** — add/edit medicines with dosage, category, time, repeat weekdays, notes, stock,
-  low-stock threshold and as-needed flag; refill or delete with history.
-- **History** — 7-day adherence chart, 30-day totals and a read-only activity log.
+- **Medicines** — add/edit medicines with dosage, category, one or more daily reminder times,
+  repeat weekdays, notes, stock, low-stock threshold and as-needed flag; refill or delete with
+  history.
+- **Refill forecasting** — predicts when stock will run out from the schedule, warns at or below the
+  low-stock threshold or within 3 days, and sends a daily refill reminder.
+- **History & reports** — 7-day adherence chart, 30-day totals and a read-only activity log; share
+  a 7- or 30-day adherence summary as CSV or a printable PDF via Android's share sheet.
+- **Home-screen widget** — shows today's progress, next or due dose and refill warnings; tap to
+  open Today or refresh.
+- **Backup & restore** — export all medicines, schedules, stock and history to a file you choose
+  (plain or encrypted with AES-256-GCM); restore by replacing everything or merging.
+- **App lock & accessibility** — optional 4–8 digit PIN lock stored as a salted PBKDF2 hash on the
+  device, screen-reader headings/descriptions, and per-app language selection (English/Español).
 - **Reliable reminders** — exact `AlarmManager` alarms re-arm after firing and are restored after
   reboot, app update, time or timezone changes. A *Keep reminders reliable* dialog helps with
   Android battery optimisation / exact-alarm permissions and OEM autostart (HyperOS, MIUI, Meizu).
 - **Category time windows** — Morning 5–11, Afternoon 12–16, Evening 17–20, Night 21–4 (wraps
   midnight); reminder time is kept inside the selected category.
 - **Private by design** — all data stays in the local Room database and no `INTERNET` permission is
-  requested.
+  requested. Backups and reports are only written where you choose and shared through Android's
+  share sheet.
 
 ## Download
 
@@ -71,10 +82,13 @@ committed; backup/restore instructions for maintainers live in
 ```text
 app/src/main/java/com/example/pillreminder/
   MainActivity.kt, PillApp.kt
-  data/      Pill, DoseLog, Room DAO/database and repository
-  receiver/  Alarm scheduling, notifications and boot receiver
-  ui/        Compose screens, dialogs, view model and Material 3 theme
-  util/      Schedule, formatting and adherence helpers
+  data/      Pill, DoseLog, Room DAO/database, backup codec and repository
+  receiver/  Alarm scheduling, notifications, refill checks and boot receiver
+  report/    CSV/PDF adherence report builders and share-sheet helper
+  security/  Local PIN hashing and app-lock storage
+  ui/        Compose screens, dialogs, view model, lock gate and Material 3 theme
+  util/      Schedule, formatting, adherence, stock forecast and locale helpers
+  widget/    Home-screen widget snapshot, provider and updater
 app/src/test/  JVM + Robolectric unit/UI/screenshot tests
 docs/          GitHub Pages site and screenshots
 scripts/       Release signing/backup scripts and emulator helper
@@ -84,9 +98,9 @@ scripts/       Release signing/backup scripts and emulator helper
 
 ## Known limitations
 
-- One dose log per medicine per calendar day (one scheduled time per medicine).
 - As-needed medicines have no alarms and are logged manually from Today.
-- Database schema changes use a destructive fallback, so future migrations may reset data.
+- The database uses explicit Room migrations, so future schema changes must ship a migration to
+  preserve local history.
 
 ## License
 
