@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -129,7 +130,10 @@ private fun AppContent(activity: MainActivity, viewModel: PillViewModel) {
     ) {
         CompositionLocalProvider(
             LocalContext provides localizedContext,
-            LocalConfiguration provides localizedContext.resources.configuration
+            LocalConfiguration provides localizedContext.resources.configuration,
+            // LocalContext is a configuration-wrapped Context, not the Activity, so explicitly
+            // keep the Activity's result registry available to rememberLauncherForActivityResult.
+            LocalActivityResultRegistryOwner provides activity
         ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),

@@ -12,6 +12,8 @@
   switching apps or turning the screen off — and also right after enabling the PIN in Settings.
 - Changing the app language, theme or dynamic colour setting now applies live without recreating
   the Activity, so it neither triggers the PIN lock nor flashes the screen.
+- Fixed a crash when opening Settings or changing language after live localisation by preserving
+  the Activity result registry for the backup/restore file pickers.
 
 ## v1.1.0 — 2026-12-28
 

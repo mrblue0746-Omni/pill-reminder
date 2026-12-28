@@ -44,12 +44,20 @@ class LiveAppearanceTest {
         waitFor(hasText("Settings"))
         assertSame(activity, rule.activity)
 
+        // Compose the Settings screen too: it registers the backup/restore ActivityResult
+        // launchers through LocalActivityResultRegistryOwner.
+        rule.onNodeWithText("Settings").performClick()
+        waitFor(hasText("Backup & restore"))
+        assertSame(activity, rule.activity)
+
         rule.runOnIdle { AppLocale.setLanguage(activity, AppLocale.FRENCH) }
         waitFor(hasText("Paramètres"))
+        waitFor(hasText("Langue"))
         assertSame(activity, rule.activity)
 
         rule.runOnIdle { AppLocale.setLanguage(activity, AppLocale.HINDI) }
         waitFor(hasText("सेटिंग्स"))
+        waitFor(hasText("भाषा"))
         assertSame(activity, rule.activity)
 
         rule.runOnIdle { AppTheme.setMode(activity, AppTheme.DARK) }
