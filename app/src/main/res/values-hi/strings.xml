@@ -38,6 +38,7 @@
     <string name="lock_confirm_pin">PIN की पुष्टि करें</string>
     <string name="lock_error_length">PIN 4–8 अंकों का होना चाहिए</string>
     <string name="lock_error_incorrect">गलत PIN</string>
+    <string name="lock_error_pin_mismatch">PIN मेल नहीं खाते</string>
     <string name="settings_language_title">भाषा</string>
     <string name="settings_language_subtitle">ऐप की भाषा चुनें या अपने डिवाइस की भाषा का पालन करें।</string>
     <string name="settings_change_language">बदलें</string>

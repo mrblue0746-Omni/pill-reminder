@@ -6,6 +6,8 @@
   including the full UI, notifications, widget and settings.
 - Added appearance settings: light, dark or follow system, plus optional Material You dynamic
   colours on Android 12 and newer.
+- Fixed the backup dialog occasionally reporting a password mismatch for password-less backups;
+  the confirmation field only appears when a password is entered.
 
 ## v1.1.0 — 2026-12-28
 

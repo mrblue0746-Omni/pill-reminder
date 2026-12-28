@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -285,6 +286,10 @@ private fun SettingsCard(
     }
 }
 
+/** An empty password means "no encryption" and never requires confirmation. */
+internal fun isBackupPasswordConfirmed(password: String, confirm: String): Boolean =
+    password.isEmpty() || password == confirm
+
 @Composable
 private fun BackupPasswordDialog(
     onDismiss: () -> Unit,
@@ -306,22 +311,41 @@ private fun BackupPasswordDialog(
                 )
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it; error = null },
+                    onValueChange = {
+                        password = it
+                        if (it.isEmpty()) confirm = ""
+                        error = null
+                    },
                     label = { Text(stringResource(R.string.backup_password_optional)) },
                     singleLine = true,
+                    isError = error != null,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        capitalization = KeyboardCapitalization.None
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = confirm,
-                    onValueChange = { confirm = it; error = null },
-                    label = { Text(stringResource(R.string.backup_confirm_password)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                // Only ask for confirmation when a password is actually set. This keeps
+                // password-less backups deterministic even if a keyboard/password manager
+                // touched the confirmation field earlier.
+                if (password.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = confirm,
+                        onValueChange = { confirm = it; error = null },
+                        label = { Text(stringResource(R.string.backup_confirm_password)) },
+                        singleLine = true,
+                        isError = error != null,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            autoCorrect = false,
+                            capitalization = KeyboardCapitalization.None
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 if (error != null) {
                     Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -329,10 +353,11 @@ private fun BackupPasswordDialog(
         },
         confirmButton = {
             Button(onClick = {
-                if (password != confirm) {
+                val chosenPassword = password
+                if (!isBackupPasswordConfirmed(chosenPassword, confirm)) {
                     error = context.getString(R.string.backup_passwords_mismatch)
                 } else {
-                    onConfirm(password.takeIf { it.isNotEmpty() })
+                    onConfirm(chosenPassword.takeIf { it.isNotEmpty() })
                 }
             }) { Text(stringResource(R.string.choose_file)) }
         },
@@ -363,7 +388,11 @@ private fun RestoreDialog(
                     label = { Text(stringResource(R.string.restore_password_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrect = false,
+                        capitalization = KeyboardCapitalization.None
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
@@ -503,7 +532,7 @@ private fun LockPinDialog(
                         return@Button
                     }
                     if (newPin != confirmPin) {
-                        error = context.getString(R.string.backup_passwords_mismatch)
+                        error = context.getString(R.string.lock_error_pin_mismatch)
                         return@Button
                     }
                 }

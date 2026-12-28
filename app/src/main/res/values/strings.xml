@@ -42,6 +42,7 @@
     <string name="lock_confirm_pin">Confirm PIN</string>
     <string name="lock_error_length">PIN must be 4–8 digits</string>
     <string name="lock_error_incorrect">Incorrect PIN</string>
+    <string name="lock_error_pin_mismatch">PINs do not match</string>
 
     <!-- Language -->
     <string name="settings_language_title">Language</string>

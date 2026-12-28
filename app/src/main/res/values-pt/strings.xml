@@ -38,6 +38,7 @@
     <string name="lock_confirm_pin">Confirmar PIN</string>
     <string name="lock_error_length">O PIN deve ter de 4 a 8 dígitos</string>
     <string name="lock_error_incorrect">PIN incorreto</string>
+    <string name="lock_error_pin_mismatch">Os PINs não coincidem</string>
     <string name="settings_language_title">Idioma</string>
     <string name="settings_language_subtitle">Escolha o idioma do aplicativo ou siga o idioma do dispositivo.</string>
     <string name="settings_change_language">Alterar</string>
