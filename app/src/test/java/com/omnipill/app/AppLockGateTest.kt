@@ -95,6 +95,33 @@ class AppLockGateTest {
     }
 
     @Test
+    fun intentionalRecreateStaysUnlockedUntilNextBackground() {
+        AppLockManager.setPin(context, "8642")
+        AppLockCoordinator.suppressNextInitialLock()
+        setGateContent()
+
+        rule.onNodeWithText("App content").assertIsDisplayed()
+
+        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
+        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START) }
+        rule.onNodeWithText("App locked").assertIsDisplayed()
+    }
+
+    @Test
+    fun initialLockSuppressionIsConsumedEvenWhenLockIsOff() {
+        AppLockCoordinator.suppressNextInitialLock()
+        setGateContent()
+        rule.onNodeWithText("App content").assertIsDisplayed()
+
+        rule.runOnIdle {
+            AppLockManager.setPin(context, "9753")
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        }
+        rule.onNodeWithText("App locked").assertIsDisplayed()
+    }
+
+    @Test
     fun suppressedStopLockKeepsContentForDocumentPickerReturn() {
         AppLockManager.setPin(context, "1357")
         setGateContent()

@@ -201,7 +201,10 @@ fun SettingsScreen(
                 showLanguageDialog = false
                 if (tag != languageTag) {
                     AppLocale.setLanguage(context, tag)
-                    (context as? Activity)?.recreate()
+                    (context as? Activity)?.let { activity ->
+                        AppLockCoordinator.suppressNextInitialLock()
+                        activity.recreate()
+                    }
                 }
             }
         )
@@ -215,14 +218,20 @@ fun SettingsScreen(
                 showThemeDialog = false
                 if (mode != themeMode) {
                     AppTheme.setMode(context, mode)
-                    (context as? Activity)?.recreate()
+                    (context as? Activity)?.let { activity ->
+                        AppLockCoordinator.suppressNextInitialLock()
+                        activity.recreate()
+                    }
                 }
             },
             onToggleDynamic = { enabled ->
                 showThemeDialog = false
                 if (enabled != dynamicColor) {
                     AppTheme.setDynamicColorEnabled(context, enabled)
-                    (context as? Activity)?.recreate()
+                    (context as? Activity)?.let { activity ->
+                        AppLockCoordinator.suppressNextInitialLock()
+                        activity.recreate()
+                    }
                 }
             }
         )

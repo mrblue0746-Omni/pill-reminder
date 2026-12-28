@@ -10,6 +10,7 @@
   the confirmation field only appears when a password is entered.
 - App lock now activates immediately whenever the app leaves the foreground — pressing Back,
   switching apps or turning the screen off — and also right after enabling the PIN in Settings.
+- Changing the app language, theme or dynamic colour setting no longer triggers the PIN lock.
 
 ## v1.1.0 — 2026-12-28
 
