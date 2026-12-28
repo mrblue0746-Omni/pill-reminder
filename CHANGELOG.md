@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 — 2026-12-28
 
 - Added French, German, Portuguese, Italian and Hindi translations (seven languages total),
   including the full UI, notifications, widget and settings.
