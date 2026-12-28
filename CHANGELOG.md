@@ -13,6 +13,8 @@
 - Shareable CSV and PDF adherence reports covering 7 or 30 days, generated offline on-device.
 - Optional app lock with a locally hashed 4–8 digit PIN, accessibility improvements and per-app
   language selection (English and Español).
+- Release builds now use `com.omnipill.app`; debug builds use `com.omnipill.app.debug` so they can
+  be installed alongside a release build.
 
 ## v1.0.0 — 2026-12-28
 

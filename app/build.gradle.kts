@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.pillreminder"
+    namespace = "com.omnipill.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.pillreminder"
+        applicationId = "com.omnipill.app"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
@@ -33,6 +33,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

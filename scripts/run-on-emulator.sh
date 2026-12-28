@@ -17,7 +17,7 @@ ADB="$SDK/platform-tools/adb"
 
 if [ ! -e /dev/kvm ]; then
   echo "ERROR: /dev/kvm not available. The emulator needs hardware virtualization (KVM)." >&2
-  echo "Use the JVM screenshot test instead: ./gradlew testDebugUnitTest --tests 'com.example.pillreminder.ScreenshotTest'" >&2
+  echo "Use the JVM screenshot test instead: ./gradlew testDebugUnitTest --tests 'com.omnipill.app.ScreenshotTest'" >&2
   exit 1
 fi
 
@@ -41,7 +41,7 @@ until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 
 done
 
 "$ADB" install -r "$APK"
-"$ADB" shell am start -n com.example.pillreminder/.MainActivity
+"$ADB" shell am start -n com.omnipill.app.debug/com.omnipill.app.MainActivity
 sleep 3
 mkdir -p app/build/outputs/screenshots
 "$ADB" exec-out screencap -p > app/build/outputs/screenshots/emulator.png

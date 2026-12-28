@@ -80,7 +80,7 @@ committed; backup/restore instructions for maintainers live in
 <summary>Show source layout</summary>
 
 ```text
-app/src/main/java/com/example/pillreminder/
+app/src/main/java/com/omnipill/app/
   MainActivity.kt, PillApp.kt
   data/      Pill, DoseLog, Room DAO/database, backup codec and repository
   receiver/  Alarm scheduling, notifications, refill checks and boot receiver
