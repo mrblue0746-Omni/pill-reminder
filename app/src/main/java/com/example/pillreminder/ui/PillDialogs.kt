@@ -353,6 +353,11 @@ fun PillEditorDialog(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+                Text(
+                    text = "Refill reminders appear when stock reaches the low-stock level or the forecast shows 3 days or less left.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },

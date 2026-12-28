@@ -59,6 +59,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.pillreminder.data.DoseLog
 import com.example.pillreminder.data.Pill
 import com.example.pillreminder.util.ScheduleUtils
+import com.example.pillreminder.util.StockForecast
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -219,6 +220,7 @@ fun TodayScreen(
                     pill = dose.pill,
                     time = dose.time,
                     log = logsBySlot[dose.pill.id to slotKey],
+                    today = today,
                     now = now,
                     onTake = { onTake(dose.pill, dose.time) },
                     onSkip = { onSkip(dose.pill, dose.time) },
@@ -239,6 +241,7 @@ fun TodayScreen(
                     pill = pill,
                     time = null,
                     log = logsBySlot[pill.id to ScheduleUtils.SLOT_AS_NEEDED],
+                    today = today,
                     now = now,
                     onTake = { onTake(pill, null) },
                     onSkip = { onSkip(pill, null) },
@@ -414,6 +417,7 @@ private fun DoseCard(
     pill: Pill,
     time: LocalTime?,
     log: DoseLog?,
+    today: LocalDate,
     now: LocalDateTime,
     onTake: () -> Unit,
     onSkip: () -> Unit,
@@ -493,6 +497,17 @@ private fun DoseCard(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.tertiary
                         )
+                    }
+                    if (pill.stock > 0 && StockForecast.needsRefill(pill, today)) {
+                        val forecastText = StockForecast.forecastLabel(pill, today)
+                        if (forecastText != null) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = forecastText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
                     }
                 }
             }

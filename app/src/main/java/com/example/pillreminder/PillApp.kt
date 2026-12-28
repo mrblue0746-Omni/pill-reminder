@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import com.example.pillreminder.data.PillDatabase
 import com.example.pillreminder.data.PillRepository
 import com.example.pillreminder.receiver.AlarmReminderScheduler
+import com.example.pillreminder.receiver.RefillReminderScheduler
 
 class PillApp : Application() {
     val scheduler: AlarmReminderScheduler by lazy { AlarmReminderScheduler(this) }
@@ -16,23 +17,37 @@ class PillApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        createNotificationChannels()
+        RefillReminderScheduler.ensureScheduled(this)
     }
 
-    private fun createNotificationChannel() {
-        val name = "Medication reminders"
-        val descriptionText = "Reminders to take your medications on schedule"
-        val importance = NotificationManager.IMPORTANCE_HIGH
-        val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-            description = descriptionText
-            enableVibration(true)
-        }
+    private fun createNotificationChannels() {
         val notificationManager: NotificationManager =
             getSystemService(NotificationManager::class.java)
-        notificationManager.createNotificationChannel(channel)
+
+        val doseName = "Medication reminders"
+        val doseDescription = "Reminders to take your medications on schedule"
+        val doseChannel = NotificationChannel(CHANNEL_ID, doseName, NotificationManager.IMPORTANCE_HIGH)
+            .apply {
+                description = doseDescription
+                enableVibration(true)
+            }
+        notificationManager.createNotificationChannel(doseChannel)
+
+        val refillName = "Refill reminders"
+        val refillDescription = "Low-stock and refill-due alerts based on your schedule forecast"
+        val refillChannel = NotificationChannel(
+            REFILL_CHANNEL_ID,
+            refillName,
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = refillDescription
+        }
+        notificationManager.createNotificationChannel(refillChannel)
     }
 
     companion object {
         const val CHANNEL_ID = "pill_reminder_channel"
+        const val REFILL_CHANNEL_ID = "pill_reminder_refills"
     }
 }

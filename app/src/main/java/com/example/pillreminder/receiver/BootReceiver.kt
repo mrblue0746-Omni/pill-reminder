@@ -19,10 +19,12 @@ class BootReceiver : BroadcastReceiver() {
         val action = intent.action ?: return
         if (action !in HANDLED_ACTIONS) return
         val app = context.applicationContext as PillApp
+        runCatching { RefillReminderScheduler.ensureScheduled(context) }
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 app.repository.rescheduleAll()
+                RefillNotifications.refresh(context, app.repository.getAllPills(), app.repository.today())
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed to restore reminders after $action", t)
             } finally {

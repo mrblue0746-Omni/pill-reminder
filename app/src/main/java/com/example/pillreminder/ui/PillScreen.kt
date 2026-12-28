@@ -142,6 +142,7 @@ fun PillScreen(viewModel: PillViewModel) {
                 when (selectedTab) {
                     PillViewModel.TAB_MEDICINES -> MedicinesScreen(
                         pills = pills,
+                        today = today,
                         onEdit = { editingPill = it },
                         onRefill = { refillTarget = it },
                         onDelete = { deleteTarget = it },

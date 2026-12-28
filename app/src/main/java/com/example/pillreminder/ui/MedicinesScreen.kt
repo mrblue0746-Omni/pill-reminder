@@ -48,13 +48,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.pillreminder.data.Pill
 import com.example.pillreminder.util.ScheduleUtils
+import com.example.pillreminder.util.StockForecast
+import java.time.LocalDate
 
 private const val FILTER_ALL = "All"
 private const val FILTER_LOW_STOCK = "Low stock"
+private const val FILTER_REFILL_DUE = "Refill due"
 
 @Composable
 fun MedicinesScreen(
     pills: List<Pill>,
+    today: LocalDate,
     onEdit: (Pill) -> Unit,
     onRefill: (Pill) -> Unit,
     onDelete: (Pill) -> Unit,
@@ -62,20 +66,24 @@ fun MedicinesScreen(
     listState: LazyListState = rememberLazyListState()
 ) {
     var filter by rememberSaveable { mutableStateOf(FILTER_ALL) }
-    val filters = remember { listOf(FILTER_ALL) + ScheduleUtils.CATEGORIES + FILTER_LOW_STOCK }
-    val counts = remember(pills) {
+    val filters = remember {
+        listOf(FILTER_ALL) + ScheduleUtils.CATEGORIES + listOf(FILTER_LOW_STOCK, FILTER_REFILL_DUE)
+    }
+    val counts = remember(pills, today) {
         buildMap {
             put(FILTER_ALL, pills.size)
             put(FILTER_LOW_STOCK, pills.count { isLowStock(it) })
+            put(FILTER_REFILL_DUE, pills.count { StockForecast.needsRefill(it, today) })
             ScheduleUtils.CATEGORIES.forEach { option ->
                 put(option, pills.count { it.category == option })
             }
         }
     }
-    val visible = remember(pills, filter) {
+    val visible = remember(pills, filter, today) {
         when (filter) {
             FILTER_ALL -> pills
             FILTER_LOW_STOCK -> pills.filter { isLowStock(it) }
+            FILTER_REFILL_DUE -> pills.filter { StockForecast.needsRefill(it, today) }
             else -> pills.filter { it.category == filter }
         }
     }
@@ -115,6 +123,7 @@ fun MedicinesScreen(
                         title = "Nothing here",
                         message = when (filter) {
                             FILTER_LOW_STOCK -> "Good news — no medicine is running low on stock."
+                            FILTER_REFILL_DUE -> "Good news — no medicine needs a refill right now."
                             else -> "No medicines in this group. Try another filter."
                         }
                     )
@@ -130,6 +139,7 @@ fun MedicinesScreen(
                 items(visible, key = { it.id }) { pill ->
                     MedicineCard(
                         pill = pill,
+                        today = today,
                         onEdit = { onEdit(pill) },
                         onRefill = { onRefill(pill) },
                         onDelete = { onDelete(pill) }
@@ -143,11 +153,14 @@ fun MedicinesScreen(
 @Composable
 private fun MedicineCard(
     pill: Pill,
+    today: LocalDate,
     onEdit: () -> Unit,
     onRefill: () -> Unit,
     onDelete: () -> Unit
 ) {
     val low = isLowStock(pill)
+    val refillDue = StockForecast.needsRefill(pill, today)
+    val forecastText = StockForecast.forecastLabel(pill, today)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -191,6 +204,16 @@ private fun MedicineCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (forecastText != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = forecastText,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (refillDue) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (refillDue) MaterialTheme.colorScheme.tertiary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (pill.notes.isNotBlank()) {
                         Spacer(Modifier.height(4.dp))
                         Text(

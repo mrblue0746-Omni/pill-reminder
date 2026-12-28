@@ -55,6 +55,10 @@ class MainActivity : ComponentActivity() {
             viewModel.showToday()
             intent.removeExtra(EXTRA_OPEN_TODAY)
         }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_MEDICINES, false) == true) {
+            viewModel.showMedicines()
+            intent.removeExtra(EXTRA_OPEN_MEDICINES)
+        }
     }
 
     private fun requestNotificationPermission() {
@@ -71,5 +75,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_TODAY = "open_today"
+        const val EXTRA_OPEN_MEDICINES = "open_medicines"
     }
 }

@@ -115,6 +115,11 @@ class PillAppFlowTest {
         rule.onNodeWithText("All doses taken").assertIsDisplayed()
         rule.onNodeWithText("Low stock · 1 left").assertIsDisplayed()
 
+        // Let the "marked as taken" snackbar dismiss so it cannot overlap the lower card.
+        waitUntil(8_000) {
+            rule.onAllNodes(hasText("Vitamin D marked as taken")).fetchSemanticsNodes().isEmpty()
+        }
+
         // Log the as-needed dose too (scroll down until the as-needed card is on screen)
         var swipes = 0
         while (rule.onAllNodes(hasText("Log dose")).fetchSemanticsNodes().isEmpty() && swipes < 6) {

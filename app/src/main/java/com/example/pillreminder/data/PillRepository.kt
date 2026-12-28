@@ -40,6 +40,8 @@ class PillRepository(
 
     suspend fun getPill(pillId: Long): Pill? = dao.getPill(pillId)
 
+    suspend fun getAllPills(): List<Pill> = dao.getAllPills()
+
     suspend fun getLog(pillId: Long, dateKey: String, slotKey: String): DoseLog? =
         dao.getLog(pillId, dateKey, slotKey)
 

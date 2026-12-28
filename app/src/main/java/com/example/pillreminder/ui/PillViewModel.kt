@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.pillreminder.PillApp
 import com.example.pillreminder.data.DoseLog
 import com.example.pillreminder.data.Pill
+import com.example.pillreminder.receiver.RefillNotifications
 import com.example.pillreminder.receiver.ReminderNotifications
 import com.example.pillreminder.util.ScheduleUtils
 import kotlinx.coroutines.Dispatchers
@@ -72,11 +73,22 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         _selectedTab.value = TAB_TODAY
     }
 
+    fun showMedicines() {
+        _selectedTab.value = TAB_MEDICINES
+    }
+
+    private suspend fun refreshRefillReminders() {
+        runCatching {
+            RefillNotifications.refresh(app, repository.getAllPills(), repository.today())
+        }
+    }
+
     /** Called when the UI returns to the foreground: roll the date over and repair alarms. */
     fun onResume() {
         refreshDate()
         viewModelScope.launch {
             runCatching { repository.rescheduleAll() }
+            refreshRefillReminders()
         }
     }
 
@@ -113,6 +125,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 "${doseLabel(pill, time)} was already taken"
             }
+            refreshRefillReminders()
         }
     }
 
@@ -123,6 +136,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             repository.skipDose(pill, date, time)
             ReminderNotifications.cancel(app, pill.id, slotKeyFor(pill, time))
             _message.value = "${doseLabel(pill, time)} skipped"
+            refreshRefillReminders()
         }
     }
 
@@ -132,6 +146,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             _today.value = date
             repository.undoDose(pill.id, ScheduleUtils.dateKey(date), slotKeyFor(pill, time))
             _message.value = "Reverted today's entry for ${doseLabel(pill, time)}"
+            refreshRefillReminders()
         }
     }
 
@@ -148,6 +163,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
                 isNew -> "${pill.name} added — reminder set for ${ScheduleUtils.timeLabels(pill)}"
                 else -> "${pill.name} updated"
             }
+            refreshRefillReminders()
         }
     }
 
@@ -156,6 +172,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             repository.deletePill(pill)
             ReminderNotifications.cancelAll(app, pill)
             _message.value = "${pill.name} and its history were deleted"
+            refreshRefillReminders()
         }
     }
 
@@ -163,6 +180,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.refill(pill.id, amount)
             _message.value = "Added $amount to ${pill.name}"
+            refreshRefillReminders()
         }
     }
 
@@ -197,6 +215,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     "Restored ${result.pillsAdded} medicines and ${result.logsAdded} history entries"
                 }
+                refreshRefillReminders()
             }.onFailure { error ->
                 _message.value = "Restore failed: ${error.message ?: "unknown error"}"
             }
