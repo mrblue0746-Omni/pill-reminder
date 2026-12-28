@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.example.pillreminder.PillApp
+import com.example.pillreminder.widget.PillWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,6 +26,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 app.repository.rescheduleAll()
                 RefillNotifications.refresh(context, app.repository.getAllPills(), app.repository.today())
+                PillWidgetUpdater.update(context)
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed to restore reminders after $action", t)
             } finally {

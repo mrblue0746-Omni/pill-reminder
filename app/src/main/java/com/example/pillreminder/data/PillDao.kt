@@ -51,6 +51,9 @@ interface PillDao {
     @Query("SELECT * FROM dose_logs ORDER BY loggedAt DESC")
     suspend fun getAllLogs(): List<DoseLog>
 
+    @Query("SELECT * FROM dose_logs WHERE dateKey = :dateKey")
+    suspend fun getLogsForDate(dateKey: String): List<DoseLog>
+
     @Query("SELECT * FROM dose_logs WHERE dateKey >= :minDateKey ORDER BY loggedAt DESC")
     fun observeLogsSince(minDateKey: String): Flow<List<DoseLog>>
 

@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Pill Reminder &amp; Tracker</string>
+    <string name="widget_name">Today\'s doses</string>
+    <string name="widget_description">See your next dose and today\'s progress at a glance</string>
+    <string name="widget_title">PILL REMINDER</string>
+    <string name="widget_refresh">Refresh widget</string>
 </resources>

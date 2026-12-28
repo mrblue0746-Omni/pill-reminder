@@ -10,6 +10,7 @@ import com.example.pillreminder.data.Pill
 import com.example.pillreminder.receiver.RefillNotifications
 import com.example.pillreminder.receiver.ReminderNotifications
 import com.example.pillreminder.util.ScheduleUtils
+import com.example.pillreminder.widget.PillWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +82,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             RefillNotifications.refresh(app, repository.getAllPills(), repository.today())
         }
+        PillWidgetUpdater.refresh(app)
     }
 
     /** Called when the UI returns to the foreground: roll the date over and repair alarms. */

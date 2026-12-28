@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.example.pillreminder.PillApp
+import com.example.pillreminder.widget.PillWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,6 +23,7 @@ class RefillCheckReceiver : BroadcastReceiver() {
             try {
                 val pills = app.repository.getAllPills()
                 RefillNotifications.refresh(context, pills, app.repository.today())
+                PillWidgetUpdater.update(context)
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed to refresh refill reminders", t)
             } finally {

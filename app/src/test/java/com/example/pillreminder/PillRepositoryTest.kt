@@ -92,6 +92,9 @@ private class FakePillDao : PillDao {
 
     override suspend fun getAllLogs(): List<DoseLog> = logs.value.sortedByDescending { it.loggedAt }
 
+    override suspend fun getLogsForDate(dateKey: String): List<DoseLog> =
+        logs.value.filter { it.dateKey == dateKey }
+
     override fun observeLogsSince(minDateKey: String): Flow<List<DoseLog>> =
         logs.map { list -> list.filter { it.dateKey >= minDateKey }.sortedByDescending { it.loggedAt } }
 

@@ -42,6 +42,9 @@ class PillRepository(
 
     suspend fun getAllPills(): List<Pill> = dao.getAllPills()
 
+    suspend fun getLogsForDate(date: LocalDate): List<DoseLog> =
+        dao.getLogsForDate(ScheduleUtils.dateKey(date))
+
     suspend fun getLog(pillId: Long, dateKey: String, slotKey: String): DoseLog? =
         dao.getLog(pillId, dateKey, slotKey)
 
