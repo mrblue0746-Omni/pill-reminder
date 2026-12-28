@@ -3,6 +3,7 @@
 package com.omnipill.app.ui
 
 import android.app.Activity
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.omnipill.app.R
 import com.omnipill.app.util.AppLocale
+import com.omnipill.app.util.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -63,10 +68,13 @@ fun SettingsScreen(
     val context = LocalContext.current
     val lockEnabled by viewModel.appLockEnabled.collectAsState()
     val languageTag = remember { AppLocale.currentTag(context) }
+    val themeMode = remember { AppTheme.currentMode(context) }
+    val dynamicColor = remember { AppTheme.isDynamicColorEnabled(context) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var lockDialog by remember { mutableStateOf<LockDialogMode?>(null) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
     var pendingBackupPassword by remember { mutableStateOf<String?>(null) }
     var pendingRestorePassword by remember { mutableStateOf<String?>(null) }
     var pendingMerge by remember { mutableStateOf(false) }
@@ -130,6 +138,19 @@ fun SettingsScreen(
                 }
             }
         }
+        item(key = "theme_card") {
+            SettingsCard(
+                title = stringResource(R.string.settings_theme_title),
+                subtitle = stringResource(R.string.settings_theme_subtitle)
+            ) {
+                OutlinedButton(
+                    onClick = { showThemeDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(themeLabel(themeMode) + " · " + stringResource(R.string.settings_theme_change))
+                }
+            }
+        }
         item(key = "backup_card") {
             SettingsCard(
                 title = stringResource(R.string.settings_backup_title),
@@ -179,6 +200,27 @@ fun SettingsScreen(
                 showLanguageDialog = false
                 if (tag != languageTag) {
                     AppLocale.setLanguage(context, tag)
+                    (context as? Activity)?.recreate()
+                }
+            }
+        )
+    }
+    if (showThemeDialog) {
+        ThemeDialog(
+            selected = themeMode,
+            dynamicEnabled = dynamicColor,
+            onDismiss = { showThemeDialog = false },
+            onSelectMode = { mode ->
+                showThemeDialog = false
+                if (mode != themeMode) {
+                    AppTheme.setMode(context, mode)
+                    (context as? Activity)?.recreate()
+                }
+            },
+            onToggleDynamic = { enabled ->
+                showThemeDialog = false
+                if (enabled != dynamicColor) {
+                    AppTheme.setDynamicColorEnabled(context, enabled)
                     (context as? Activity)?.recreate()
                 }
             }
@@ -486,7 +528,10 @@ private fun LanguageDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.language_dialog_title), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 AppLocale.SUPPORTED.forEach { tag ->
                     Row(
                         modifier = Modifier
@@ -513,10 +558,92 @@ private fun LanguageDialog(
 }
 
 @Composable
+private fun ThemeDialog(
+    selected: String,
+    dynamicEnabled: Boolean,
+    onDismiss: () -> Unit,
+    onSelectMode: (String) -> Unit,
+    onToggleDynamic: (Boolean) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.theme_dialog_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AppTheme.MODES.forEach { mode ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = mode == selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelectMode(mode) }
+                            )
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = mode == selected, onClick = null)
+                        Spacer(Modifier.padding(start = 10.dp))
+                        Text(themeLabel(mode), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.theme_dynamic_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                stringResource(R.string.theme_dynamic_subtitle)
+                            } else {
+                                stringResource(R.string.theme_dynamic_unavailable)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = dynamicEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        onCheckedChange = onToggleDynamic,
+                        enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun themeLabel(mode: String): String = stringResource(
+    when (mode) {
+        AppTheme.LIGHT -> R.string.theme_light
+        AppTheme.DARK -> R.string.theme_dark
+        else -> R.string.theme_system
+    }
+)
+
+@Composable
 private fun languageLabel(tag: String): String = stringResource(
     when (tag) {
         AppLocale.ENGLISH -> R.string.language_english
         AppLocale.SPANISH -> R.string.language_spanish
+        AppLocale.FRENCH -> R.string.language_french
+        AppLocale.GERMAN -> R.string.language_german
+        AppLocale.PORTUGUESE -> R.string.language_portuguese
+        AppLocale.ITALIAN -> R.string.language_italian
+        AppLocale.HINDI -> R.string.language_hindi
         else -> R.string.language_system
     }
 )

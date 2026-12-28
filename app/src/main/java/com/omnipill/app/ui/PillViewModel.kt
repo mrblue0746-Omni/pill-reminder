@@ -5,11 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.omnipill.app.PillApp
+import com.omnipill.app.R
 import com.omnipill.app.data.DoseLog
 import com.omnipill.app.data.Pill
 import com.omnipill.app.receiver.RefillNotifications
 import com.omnipill.app.receiver.ReminderNotifications
 import com.omnipill.app.security.AppLockManager
+import com.omnipill.app.util.AppLocale
 import com.omnipill.app.util.ScheduleUtils
 import com.omnipill.app.widget.PillWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,9 @@ import java.time.LocalTime
 class PillViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as PillApp
     private val repository = app.repository
+
+    private fun tr(id: Int, vararg args: Any): String =
+        AppLocale.wrap(app).getString(id, *args)
 
     private val _today = MutableStateFlow(repository.today())
     val today: StateFlow<LocalDate> = _today.asStateFlow()
@@ -127,9 +132,9 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             val taken = repository.takeDose(pill, date, time)
             ReminderNotifications.cancel(app, pill.id, slotKeyFor(pill, time))
             _message.value = if (taken) {
-                "${doseLabel(pill, time)} marked as taken"
+                tr(R.string.snack_dose_taken, doseLabel(pill, time))
             } else {
-                "${doseLabel(pill, time)} was already taken"
+                tr(R.string.snack_dose_already_taken, doseLabel(pill, time))
             }
             refreshRefillReminders()
         }
@@ -141,7 +146,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             _today.value = date
             repository.skipDose(pill, date, time)
             ReminderNotifications.cancel(app, pill.id, slotKeyFor(pill, time))
-            _message.value = "${doseLabel(pill, time)} skipped"
+            _message.value = tr(R.string.snack_dose_skipped, doseLabel(pill, time))
             refreshRefillReminders()
         }
     }
@@ -151,7 +156,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             val date = repository.today()
             _today.value = date
             repository.undoDose(pill.id, ScheduleUtils.dateKey(date), slotKeyFor(pill, time))
-            _message.value = "Reverted today's entry for ${doseLabel(pill, time)}"
+            _message.value = tr(R.string.snack_dose_reverted, doseLabel(pill, time))
             refreshRefillReminders()
         }
     }
@@ -165,9 +170,13 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             previous?.let { ReminderNotifications.cancelAll(app, it) }
             repository.getPill(savedId)?.let { ReminderNotifications.cancelAll(app, it) }
             _message.value = when {
-                isNew && pill.asNeeded -> "${pill.name} added to your medicine cabinet"
-                isNew -> "${pill.name} added — reminder set for ${ScheduleUtils.timeLabels(pill)}"
-                else -> "${pill.name} updated"
+                isNew && pill.asNeeded -> tr(R.string.snack_medicine_added_as_needed, pill.name)
+                isNew -> tr(
+                    R.string.snack_medicine_added_scheduled,
+                    pill.name,
+                    ScheduleUtils.timeLabels(pill)
+                )
+                else -> tr(R.string.snack_medicine_updated, pill.name)
             }
             refreshRefillReminders()
         }
@@ -177,7 +186,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deletePill(pill)
             ReminderNotifications.cancelAll(app, pill)
-            _message.value = "${pill.name} and its history were deleted"
+            _message.value = tr(R.string.snack_medicine_deleted, pill.name)
             refreshRefillReminders()
         }
     }
@@ -185,7 +194,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
     fun refillPill(pill: Pill, amount: Int) {
         viewModelScope.launch {
             repository.refill(pill.id, amount)
-            _message.value = "Added $amount to ${pill.name}"
+            _message.value = tr(R.string.snack_refill_added, amount, pill.name)
             refreshRefillReminders()
         }
     }
@@ -196,13 +205,19 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
                 val json = repository.exportBackup(password?.takeIf { it.isNotEmpty() })
                 withContext(Dispatchers.IO) {
                     val stream = app.contentResolver.openOutputStream(uri, "wt")
-                        ?: error("Could not open the selected file for writing")
+                        ?: error(tr(R.string.error_could_not_open_writing))
                     stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
                 }
             }.onSuccess {
-                _message.value = if (password.isNullOrEmpty()) "Backup saved" else "Encrypted backup saved"
+                _message.value = tr(
+                    if (password.isNullOrEmpty()) R.string.snack_backup_saved
+                    else R.string.snack_encrypted_backup_saved
+                )
             }.onFailure { error ->
-                _message.value = "Backup failed: ${error.message ?: "unknown error"}"
+                _message.value = tr(
+                    R.string.snack_backup_failed,
+                    error.message ?: tr(R.string.error_unknown)
+                )
             }
         }
     }
@@ -212,18 +227,26 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
             runCatching {
                 val text = withContext(Dispatchers.IO) {
                     app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                        ?: error("Could not read the selected file")
+                        ?: error(tr(R.string.error_could_not_read_file))
                 }
                 repository.importBackup(text, password?.takeIf { it.isNotEmpty() }, merge)
             }.onSuccess { result ->
                 _message.value = if (merge) {
-                    "Restored: ${result.pillsAdded} new medicines, ${result.pillsUpdated} already present, ${result.logsAdded} new history entries"
+                    tr(
+                        R.string.snack_restore_merged,
+                        result.pillsAdded,
+                        result.pillsUpdated,
+                        result.logsAdded
+                    )
                 } else {
-                    "Restored ${result.pillsAdded} medicines and ${result.logsAdded} history entries"
+                    tr(R.string.snack_restore_replaced, result.pillsAdded, result.logsAdded)
                 }
                 refreshRefillReminders()
             }.onFailure { error ->
-                _message.value = "Restore failed: ${error.message ?: "unknown error"}"
+                _message.value = tr(
+                    R.string.snack_restore_failed,
+                    error.message ?: tr(R.string.error_unknown)
+                )
             }
         }
     }
@@ -231,7 +254,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
     fun setAppLockPin(pin: String) {
         if (AppLockManager.setPin(app, pin)) {
             _appLockEnabled.value = true
-            _message.value = "App lock enabled"
+            _message.value = tr(R.string.snack_app_lock_enabled)
         }
     }
 
@@ -239,7 +262,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         if (!AppLockManager.verifyPin(app, currentPin)) return false
         if (!AppLockManager.setPin(app, newPin)) return false
         _appLockEnabled.value = true
-        _message.value = "App lock PIN changed"
+        _message.value = tr(R.string.snack_app_lock_changed)
         return true
     }
 
@@ -247,7 +270,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         if (!AppLockManager.verifyPin(app, currentPin)) return false
         AppLockManager.clearPin(app)
         _appLockEnabled.value = false
-        _message.value = "App lock turned off"
+        _message.value = tr(R.string.snack_app_lock_off)
         return true
     }
 

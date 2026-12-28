@@ -6,6 +6,7 @@ import com.omnipill.app.util.ScheduleUtils
 import com.omnipill.app.util.StockForecast
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.Locale
 
 /** Immutable text/state shown by the home-screen widget for one point in time. */
 data class PillWidgetSnapshot(
@@ -24,21 +25,30 @@ data class PillWidgetSnapshot(
 
         /**
          * Builds the widget snapshot from the current medicines, today's dose logs, the date and
-         * the wall-clock time. Pure so it can be unit tested without Android.
+         * the wall-clock time. Pure so it can be unit tested without Android. Pass localized
+         * [strings] from the app context for translated widget text.
          */
         fun build(
             pills: List<Pill>,
             todayLogs: List<DoseLog>,
             today: LocalDate,
             now: LocalTime
+        ): PillWidgetSnapshot = build(pills, todayLogs, today, now, WidgetStrings.English)
+
+        fun build(
+            pills: List<Pill>,
+            todayLogs: List<DoseLog>,
+            today: LocalDate,
+            now: LocalTime,
+            strings: WidgetStrings
         ): PillWidgetSnapshot {
             val dateLabel = ScheduleUtils.formatFriendlyDate(today)
             if (pills.isEmpty()) {
                 return PillWidgetSnapshot(
                     dateLabel = dateLabel,
-                    progressText = TEXT_NO_MEDICINES,
+                    progressText = strings.noMedicines,
                     progressPercent = 0,
-                    nextLabel = TEXT_NO_MEDICINES_HINT,
+                    nextLabel = strings.noMedicinesHint,
                     refillText = null
                 )
             }
@@ -62,8 +72,9 @@ data class PillWidgetSnapshot(
             }
             val percent = if (total > 0) (taken * 100) / total else 0
             val progressText = when {
-                total == 0 -> TEXT_NO_DOSES_TODAY
-                else -> "$taken of $total ${if (total == 1) "dose" else "doses"} taken"
+                total == 0 -> strings.noDosesToday
+                total == 1 -> String.format(Locale.getDefault(), strings.progressOne, taken, total)
+                else -> String.format(Locale.getDefault(), strings.progressMany, taken, total)
             }
 
             val untaken = slots.filterNot { (pill, time) ->
@@ -72,18 +83,25 @@ data class PillWidgetSnapshot(
             val nextLabel = when {
                 untaken.isNotEmpty() -> {
                     val (pill, time) = untaken.first()
-                    val prefix = if (time.isBefore(now)) "Due" else "Next"
-                    "$prefix: ${pill.name} · ${ScheduleUtils.timeLabel(time)}"
+                    val prefix = if (time.isBefore(now)) strings.due else strings.next
+                    String.format(
+                        Locale.getDefault(),
+                        strings.nextFormat,
+                        prefix,
+                        pill.name,
+                        ScheduleUtils.timeLabel(time)
+                    )
                 }
-                total > 0 -> futureDoseLabel(pills, today, maxOffset = 1) ?: TEXT_ALL_TAKEN
-                else -> futureDoseLabel(pills, today) ?: TEXT_NO_SCHEDULE
+                total > 0 -> futureDoseLabel(pills, today, strings, maxOffset = 1)
+                    ?: strings.allTaken
+                else -> futureDoseLabel(pills, today, strings) ?: strings.noSchedule
             }
 
             val dueRefills = pills.filter { StockForecast.needsRefill(it, today) }
             val refillText = when (dueRefills.size) {
                 0 -> null
-                1 -> "Refill due: ${dueRefills.first().name}"
-                else -> "${dueRefills.size} refills due"
+                1 -> String.format(Locale.getDefault(), strings.refillDueOne, dueRefills.first().name)
+                else -> String.format(Locale.getDefault(), strings.refillsDueMany, dueRefills.size)
             }
 
             return PillWidgetSnapshot(
@@ -109,6 +127,7 @@ data class PillWidgetSnapshot(
         private fun futureDoseLabel(
             pills: List<Pill>,
             today: LocalDate,
+            strings: WidgetStrings,
             maxOffset: Int = 8
         ): String? {
             for (offset in 1..maxOffset) {
@@ -118,13 +137,56 @@ data class PillWidgetSnapshot(
                     val (pill, time) = slots.first()
                     val timeText = ScheduleUtils.timeLabel(time)
                     return if (offset == 1) {
-                        "Tomorrow: ${pill.name} · $timeText"
+                        String.format(Locale.getDefault(), strings.tomorrowFormat, pill.name, timeText)
                     } else {
-                        "${ScheduleUtils.formatFriendlyDate(date)}: ${pill.name} · $timeText"
+                        String.format(
+                            Locale.getDefault(),
+                            strings.dateFormat,
+                            ScheduleUtils.formatFriendlyDate(date),
+                            pill.name,
+                            timeText
+                        )
                     }
                 }
             }
             return null
         }
+    }
+}
+
+/** Localized widget labels; English defaults keep pure unit tests independent of Android resources. */
+data class WidgetStrings(
+    val noMedicines: String,
+    val noMedicinesHint: String,
+    val noDosesToday: String,
+    val noSchedule: String,
+    val allTaken: String,
+    val progressOne: String,
+    val progressMany: String,
+    val due: String,
+    val next: String,
+    val nextFormat: String,
+    val refillDueOne: String,
+    val refillsDueMany: String,
+    val tomorrowFormat: String,
+    val dateFormat: String
+) {
+    companion object {
+        val English = WidgetStrings(
+            noMedicines = PillWidgetSnapshot.TEXT_NO_MEDICINES,
+            noMedicinesHint = PillWidgetSnapshot.TEXT_NO_MEDICINES_HINT,
+            noDosesToday = PillWidgetSnapshot.TEXT_NO_DOSES_TODAY,
+            noSchedule = PillWidgetSnapshot.TEXT_NO_SCHEDULE,
+            allTaken = PillWidgetSnapshot.TEXT_ALL_TAKEN,
+            progressOne = "%1\$d of %2\$d dose taken",
+            progressMany = "%1\$d of %2\$d doses taken",
+            due = "Due",
+            next = "Next",
+            nextFormat = "%1\$s: %2\$s · %3\$s",
+            refillDueOne = "Refill due: %1\$s",
+            refillsDueMany = "%1\$d refills due",
+            tomorrowFormat = "Tomorrow: %1\$s · %2\$s",
+            dateFormat = "%1\$s: %2\$s · %3\$s"
+        )
     }
 }

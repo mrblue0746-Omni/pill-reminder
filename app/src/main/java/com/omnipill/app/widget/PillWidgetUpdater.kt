@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.omnipill.app.MainActivity
 import com.omnipill.app.PillApp
 import com.omnipill.app.R
+import com.omnipill.app.util.AppLocale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,11 +55,29 @@ object PillWidgetUpdater {
             ?: manager.getAppWidgetIds(ComponentName(appContext, PillWidgetProvider::class.java))
         if (ids.isEmpty()) return
         val today = app.repository.today()
+        val localized = AppLocale.wrap(appContext)
+        val strings = WidgetStrings(
+            noMedicines = localized.getString(R.string.widget_no_medicines),
+            noMedicinesHint = localized.getString(R.string.widget_no_medicines_hint),
+            noDosesToday = localized.getString(R.string.widget_no_doses_today),
+            noSchedule = localized.getString(R.string.widget_no_schedule),
+            allTaken = localized.getString(R.string.widget_all_taken),
+            progressOne = localized.getString(R.string.widget_progress_one),
+            progressMany = localized.getString(R.string.widget_progress_many),
+            due = localized.getString(R.string.widget_due),
+            next = localized.getString(R.string.widget_next),
+            nextFormat = localized.getString(R.string.widget_next_format),
+            refillDueOne = localized.getString(R.string.widget_refill_due_one),
+            refillsDueMany = localized.getString(R.string.widget_refills_due_many),
+            tomorrowFormat = localized.getString(R.string.widget_tomorrow_format),
+            dateFormat = localized.getString(R.string.widget_date_format)
+        )
         val snapshot = PillWidgetSnapshot.build(
             pills = app.repository.getAllPills(),
             todayLogs = app.repository.getLogsForDate(today),
             today = today,
-            now = LocalTime.now()
+            now = LocalTime.now(),
+            strings = strings
         )
         applySnapshot(appContext, snapshot, ids)
     }

@@ -43,9 +43,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.omnipill.app.R
 import com.omnipill.app.data.Pill
 import com.omnipill.app.util.ScheduleUtils
 import com.omnipill.app.util.StockForecast
@@ -98,10 +100,11 @@ fun MedicinesScreen(
         ) {
             filters.forEach { option ->
                 val count = counts[option] ?: 0
+                val label = filterLabel(option)
                 FilterChip(
                     selected = filter == option,
                     onClick = { filter = option },
-                    label = { Text(if (count > 0 || option == FILTER_ALL) "$option ($count)" else option) }
+                    label = { Text(if (count > 0 || option == FILTER_ALL) "$label ($count)" else label) }
                 )
             }
         }
@@ -115,16 +118,16 @@ fun MedicinesScreen(
             ) {
                 if (pills.isEmpty()) {
                     EmptyState(
-                        title = "Your medicine cabinet is empty",
-                        message = "Add a medication with its dosage, schedule and stock count to start tracking."
+                        title = stringResource(R.string.medicines_empty_title),
+                        message = stringResource(R.string.medicines_empty_message)
                     )
                 } else {
                     EmptyState(
-                        title = "Nothing here",
+                        title = stringResource(R.string.medicines_nothing_title),
                         message = when (filter) {
-                            FILTER_LOW_STOCK -> "Good news — no medicine is running low on stock."
-                            FILTER_REFILL_DUE -> "Good news — no medicine needs a refill right now."
-                            else -> "No medicines in this group. Try another filter."
+                            FILTER_LOW_STOCK -> stringResource(R.string.medicines_no_low_stock)
+                            FILTER_REFILL_DUE -> stringResource(R.string.medicines_no_refill_due)
+                            else -> stringResource(R.string.medicines_no_group)
                         }
                     )
                 }
@@ -151,6 +154,14 @@ fun MedicinesScreen(
 }
 
 @Composable
+private fun filterLabel(option: String): String = when (option) {
+    FILTER_ALL -> stringResource(R.string.filter_all)
+    FILTER_LOW_STOCK -> stringResource(R.string.filter_low_stock)
+    FILTER_REFILL_DUE -> stringResource(R.string.filter_refill_due)
+    else -> categoryLabel(option)
+}
+
+@Composable
 private fun MedicineCard(
     pill: Pill,
     today: LocalDate,
@@ -160,7 +171,7 @@ private fun MedicineCard(
 ) {
     val low = isLowStock(pill)
     val refillDue = StockForecast.needsRefill(pill, today)
-    val forecastText = StockForecast.forecastLabel(pill, today)
+    val forecastText = forecastLabel(pill, today)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -197,9 +208,9 @@ private fun MedicineCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (pill.asNeeded) {
-                            "When needed • No alarm"
+                            stringResource(R.string.medicines_when_needed_no_alarm)
                         } else {
-                            "${ScheduleUtils.timeLabels(pill)} • ${ScheduleUtils.repeatLabel(pill.daysOfWeek, false)}"
+                            "${ScheduleUtils.timeLabels(pill)} • ${repeatLabel(pill.daysOfWeek, false)}"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -246,17 +257,17 @@ private fun MedicineCard(
                 TextButton(onClick = onRefill) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Refill")
+                    Text(stringResource(R.string.action_refill))
                 }
                 TextButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Edit")
+                    Text(stringResource(R.string.action_edit))
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Delete ${pill.name}",
+                        contentDescription = stringResource(R.string.cd_delete_medicine, pill.name),
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                         modifier = Modifier.size(22.dp)
                     )

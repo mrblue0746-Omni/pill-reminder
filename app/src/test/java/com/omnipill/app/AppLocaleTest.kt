@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.omnipill.app.util.AppLocale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +34,29 @@ class AppLocaleTest {
         assertEquals("Hoy", wrapped.getString(R.string.nav_today))
         assertEquals("Aplicación bloqueada", wrapped.getString(R.string.app_lock_title))
         assertEquals("Bloqueo de aplicación", wrapped.getString(R.string.settings_app_lock_title))
+    }
+
+    @Test
+    fun newLanguagesTranslateCoreStrings() {
+        val expectations = linkedMapOf(
+            AppLocale.FRENCH to "Paramètres",
+            AppLocale.GERMAN to "Einstellungen",
+            AppLocale.PORTUGUESE to "Configurações",
+            AppLocale.ITALIAN to "Impostazioni",
+            AppLocale.HINDI to "सेटिंग्स"
+        )
+        expectations.forEach { (tag, expected) ->
+            AppLocale.setLanguage(context, tag)
+            assertEquals(tag, AppLocale.currentTag(context))
+            val wrapped = AppLocale.wrap(context)
+            assertEquals(expected, wrapped.getString(R.string.nav_settings))
+            assertTrue(
+                "Expected translated screen title for $tag",
+                wrapped.getString(R.string.app_lock_title) != "App locked"
+            )
+        }
+        AppLocale.setLanguage(context, AppLocale.SYSTEM)
+        java.util.Locale.setDefault(java.util.Locale.US)
     }
 
     @Test

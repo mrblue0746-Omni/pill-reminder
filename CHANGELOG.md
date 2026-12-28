@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added French, German, Portuguese, Italian and Hindi translations (seven languages total),
+  including the full UI, notifications, widget and settings.
+- Added appearance settings: light, dark or follow system, plus optional Material You dynamic
+  colours on Android 12 and newer.
+
 ## v1.1.0 — 2026-12-28
 
 - Local backup and restore to a file chosen with Android's Storage Access Framework: plain JSON or

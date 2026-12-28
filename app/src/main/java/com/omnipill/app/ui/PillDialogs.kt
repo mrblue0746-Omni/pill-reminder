@@ -44,10 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.omnipill.app.R
 import com.omnipill.app.data.Pill
 import com.omnipill.app.util.ScheduleUtils
 import java.time.LocalTime
@@ -88,7 +90,9 @@ fun PillEditorDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isEdit) "Edit medication" else "Add medication",
+                text = stringResource(
+                    if (isEdit) R.string.dialog_edit_medication else R.string.dialog_add_medication
+                ),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -100,22 +104,22 @@ fun PillEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; nameError = false },
-                    label = { Text("Medicine name") },
+                    label = { Text(stringResource(R.string.field_medicine_name)) },
                     singleLine = true,
                     isError = nameError,
-                    supportingText = if (nameError) ({ Text("Enter a medicine name") }) else null,
+                    supportingText = if (nameError) ({ Text(stringResource(R.string.error_medicine_name)) }) else null,
                     modifier = Modifier.fillMaxWidth().testTag("editor_name")
                 )
                 OutlinedTextField(
                     value = dosage,
                     onValueChange = { dosage = it },
-                    label = { Text("Dosage (e.g. 1 tablet, 500 mg)") },
+                    label = { Text(stringResource(R.string.field_dosage)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("editor_dosage")
                 )
 
                 Text(
-                    text = "Schedule",
+                    text = stringResource(R.string.editor_schedule),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -148,7 +152,7 @@ fun PillEditorDialog(
                                 timeError = null
                                 category = option
                             },
-                            label = { Text(option) }
+                            label = { Text(categoryLabel(option)) }
                         )
                     }
                 }
@@ -156,7 +160,7 @@ fun PillEditorDialog(
                 if (!asNeeded) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Reminder times",
+                            text = stringResource(R.string.editor_reminder_times),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -181,8 +185,11 @@ fun PillEditorDialog(
                                                         .sorted()
                                                     timeError = null
                                                 } else {
-                                                    timeError = "Pick a time between " +
-                                                        "${ScheduleUtils.categoryTimeRangeLabel(category)} for $category"
+                                                    timeError = context.getString(
+                                                        R.string.error_time_between,
+                                                        categoryTimeRange(context, category).orEmpty(),
+                                                        categoryLabel(context, category)
+                                                    )
                                                 }
                                             },
                                             time.hour,
@@ -195,7 +202,7 @@ fun PillEditorDialog(
                                         {
                                             Icon(
                                                 Icons.Default.Close,
-                                                contentDescription = "Remove ${ScheduleUtils.timeLabel(time)}",
+                                                contentDescription = stringResource(R.string.cd_remove_time, ScheduleUtils.timeLabel(time)),
                                                 modifier = Modifier
                                                     .size(16.dp)
                                                     .clickable {
@@ -219,8 +226,11 @@ fun PillEditorDialog(
                                                 times = (times + picked).distinct().sorted()
                                                 timeError = null
                                             } else {
-                                                timeError = "Pick a time between " +
-                                                    "${ScheduleUtils.categoryTimeRangeLabel(category)} for $category"
+                                                timeError = context.getString(
+                                                    R.string.error_time_between,
+                                                    categoryTimeRange(context, category).orEmpty(),
+                                                    categoryLabel(context, category)
+                                                )
                                             }
                                         },
                                         reference.hour,
@@ -231,12 +241,15 @@ fun PillEditorDialog(
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.size(4.dp))
-                                Text("Add time")
+                                Text(stringResource(R.string.editor_add_time))
                             }
                         }
                         Text(
-                            text = timeError
-                                ?: "$category reminders: ${ScheduleUtils.categoryTimeRangeLabel(category)}",
+                            text = timeError ?: stringResource(
+                                R.string.editor_category_reminders,
+                                categoryLabel(category),
+                                categoryTimeRange(category).orEmpty()
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (timeError != null) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant
@@ -249,13 +262,13 @@ fun PillEditorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Repeat",
+                                text = stringResource(R.string.editor_repeat),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = ScheduleUtils.repeatLabel(daysOfWeek, false),
+                                text = repeatLabel(daysOfWeek, false),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -281,7 +294,7 @@ fun PillEditorDialog(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = ScheduleUtils.shortDayLabel(index).take(2),
+                                        text = dayLabel(index).take(2),
                                         color = if (selected) MaterialTheme.colorScheme.onPrimary
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 12.sp,
@@ -294,19 +307,19 @@ fun PillEditorDialog(
                             TextButton(onClick = {
                                 daysOfWeek = ScheduleUtils.ALL_DAYS
                                 daysError = false
-                            }) { Text("Every day", fontSize = 12.sp) }
+                            }) { Text(stringResource(R.string.repeat_every_day), fontSize = 12.sp) }
                             TextButton(onClick = {
                                 daysOfWeek = ScheduleUtils.WEEKDAYS
                                 daysError = false
-                            }) { Text("Weekdays", fontSize = 12.sp) }
+                            }) { Text(stringResource(R.string.repeat_weekdays), fontSize = 12.sp) }
                             TextButton(onClick = {
                                 daysOfWeek = ScheduleUtils.WEEKENDS
                                 daysError = false
-                            }) { Text("Weekends", fontSize = 12.sp) }
+                            }) { Text(stringResource(R.string.repeat_weekends), fontSize = 12.sp) }
                         }
                         if (daysError) {
                             Text(
-                                text = "Pick at least one day of the week",
+                                text = stringResource(R.string.editor_pick_day),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -314,7 +327,7 @@ fun PillEditorDialog(
                     }
                 } else {
                     Text(
-                        text = "As-needed medicines are tracked in Today but do not ring an alarm.",
+                        text = stringResource(R.string.editor_as_needed_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -327,7 +340,7 @@ fun PillEditorDialog(
                             stockText = input.filter { it.isDigit() }.take(4)
                             stockError = false
                         },
-                        label = { Text("Stock count") },
+                        label = { Text(stringResource(R.string.field_stock_count)) },
                         singleLine = true,
                         isError = stockError,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -339,7 +352,7 @@ fun PillEditorDialog(
                             thresholdText = input.filter { it.isDigit() }.take(3)
                             thresholdError = false
                         },
-                        label = { Text("Low stock at") },
+                        label = { Text(stringResource(R.string.field_low_stock_at)) },
                         singleLine = true,
                         isError = thresholdError,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -348,20 +361,20 @@ fun PillEditorDialog(
                 }
                 if (stockError || thresholdError) {
                     Text(
-                        text = "Stock and low-stock alert must be whole numbers",
+                        text = stringResource(R.string.error_stock_numbers),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
                 Text(
-                    text = "Refill reminders appear when stock reaches the low-stock level or the forecast shows 3 days or less left.",
+                    text = stringResource(R.string.editor_refill_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Notes (e.g. take with food)") },
+                    label = { Text(stringResource(R.string.field_notes)) },
                     modifier = Modifier.fillMaxWidth().testTag("editor_notes")
                 )
             }
@@ -382,7 +395,11 @@ fun PillEditorDialog(
                             orderedTimes.any { !ScheduleUtils.isHourInCategory(it.hour, category) }
                         )
                     timeError = if (timeInvalid) {
-                        "Pick a time between ${ScheduleUtils.categoryTimeRangeLabel(category)} for $category"
+                        context.getString(
+                            R.string.error_time_between,
+                            categoryTimeRange(context, category).orEmpty(),
+                            categoryLabel(context, category)
+                        )
                     } else {
                         null
                     }
@@ -410,11 +427,11 @@ fun PillEditorDialog(
                     }
                 }
             ) {
-                Text(if (isEdit) "Save changes" else "Add medication")
+                Text(stringResource(if (isEdit) R.string.action_save_changes else R.string.dialog_add_medication))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
@@ -430,11 +447,11 @@ fun RefillDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Refill ${pill.name}", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.dialog_refill_title, pill.name), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Currently ${stockLabel(pill).lowercase()}. How many pills are you adding?",
+                    text = stringResource(R.string.dialog_refill_desc, stockLabel(pill)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -456,7 +473,7 @@ fun RefillDialog(
                         amountText = input.filter { it.isDigit() }.take(4)
                         error = false
                     },
-                    label = { Text("Pills to add") },
+                    label = { Text(stringResource(R.string.field_pills_to_add)) },
                     singleLine = true,
                     isError = error,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -464,7 +481,7 @@ fun RefillDialog(
                 )
                 if (error) {
                     Text(
-                        text = "Enter an amount greater than 0",
+                        text = stringResource(R.string.error_refill_amount),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -483,11 +500,11 @@ fun RefillDialog(
                     }
                 }
             ) {
-                Text("Add to stock")
+                Text(stringResource(R.string.action_add_to_stock))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
@@ -500,10 +517,10 @@ fun DeletePillDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete ${pill.name}?", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.dialog_delete_title, pill.name), fontWeight = FontWeight.Bold) },
         text = {
             Text(
-                text = "This cancels its reminder and removes its dose history. This cannot be undone.",
+                text = stringResource(R.string.dialog_delete_message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -516,11 +533,11 @@ fun DeletePillDialog(
                     contentColor = MaterialTheme.colorScheme.onError
                 )
             ) {
-                Text("Delete")
+                Text(stringResource(R.string.action_delete))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

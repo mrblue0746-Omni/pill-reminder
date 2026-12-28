@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.omnipill.app.R
 import com.omnipill.app.data.DoseLog
 import com.omnipill.app.data.Pill
 import java.io.File
@@ -28,7 +29,13 @@ object ReportSharer {
         val data = AdherenceReport.build(pills, logs, endDate, dayCount)
         val bytes = AdherenceReport.toCsv(data).toByteArray(Charsets.UTF_8)
         val file = writeReport(context, "pill-reminder-adherence-${stamp(endDate)}.csv", bytes)
-        shareFile(context, file, MIME_CSV, "Pill Reminder adherence report", "Share adherence report")
+        shareFile(
+            context,
+            file,
+            MIME_CSV,
+            context.getString(R.string.report_share_subject),
+            context.getString(R.string.report_share_chooser)
+        )
         return file
     }
 
@@ -42,7 +49,13 @@ object ReportSharer {
         val data = AdherenceReport.build(pills, logs, endDate, dayCount)
         val bytes = AdherenceReport.toPdf(data)
         val file = writeReport(context, "pill-reminder-adherence-${stamp(endDate)}.pdf", bytes)
-        shareFile(context, file, MIME_PDF, "Pill Reminder adherence report", "Share adherence report")
+        shareFile(
+            context,
+            file,
+            MIME_PDF,
+            context.getString(R.string.report_share_subject),
+            context.getString(R.string.report_share_chooser)
+        )
         return file
     }
 

@@ -1,7 +1,6 @@
 package com.omnipill.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,7 +36,7 @@ import com.omnipill.app.util.ScheduleUtils
 /** Accent colour used for a schedule category, tuned for light and dark themes. */
 @Composable
 fun categoryColor(category: String): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (category) {
         ScheduleUtils.CATEGORY_MORNING -> if (dark) Color(0xFFFFC46B) else Color(0xFFB26A00)
         ScheduleUtils.CATEGORY_AFTERNOON -> if (dark) Color(0xFF5FE0CC) else Color(0xFF00796B)
@@ -66,7 +66,7 @@ fun StatusBadge(text: String, color: Color, modifier: Modifier = Modifier) {
 
 @Composable
 fun CategoryBadge(category: String, modifier: Modifier = Modifier) {
-    StatusBadge(text = category, color = categoryColor(category), modifier = modifier)
+    StatusBadge(text = categoryLabel(category), color = categoryColor(category), modifier = modifier)
 }
 
 /** Circular avatar with a pill glyph tinted by the category colour. */
@@ -90,13 +90,6 @@ fun PillAvatar(category: String, modifier: Modifier = Modifier, size: Dp = 44.dp
 }
 
 fun isLowStock(pill: Pill): Boolean = pill.stock <= pill.lowStockThreshold
-
-fun stockLabel(pill: Pill): String = when {
-    pill.stock <= 0 -> "Out of stock"
-    isLowStock(pill) -> "Low stock · ${pill.stock} left"
-    pill.stock == 1 -> "1 pill left"
-    else -> "${pill.stock} pills left"
-}
 
 @Composable
 fun EmptyState(

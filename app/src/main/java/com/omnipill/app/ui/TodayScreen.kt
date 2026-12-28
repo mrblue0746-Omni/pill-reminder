@@ -52,12 +52,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import com.omnipill.app.R
 import com.omnipill.app.data.DoseLog
 import com.omnipill.app.data.Pill
 import com.omnipill.app.util.ScheduleUtils
@@ -158,13 +160,13 @@ fun TodayScreen(
                 )
             }
             EmptyState(
-                title = "No medications yet",
-                message = "Add your medicines, choose when to take them and we will remind you at the right time.",
+                title = stringResource(R.string.today_empty_title),
+                message = stringResource(R.string.today_empty_message),
                 action = {
                     Button(onClick = onAdd) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Add your first medication")
+                        Text(stringResource(R.string.today_add_first))
                     }
                 }
             )
@@ -196,11 +198,11 @@ fun TodayScreen(
         if (scheduledDoses.isEmpty()) {
             item(key = "nothing_scheduled") {
                 InfoCard(
-                    title = "Nothing scheduled today",
+                    title = stringResource(R.string.today_nothing_scheduled_title),
                     message = if (asNeededPills.isEmpty()) {
-                        "Your medicines do not have a dose scheduled for this day of the week."
+                        stringResource(R.string.today_nothing_scheduled_no_asneeded)
                     } else {
-                        "No scheduled doses today — use the as-needed medicines below if you need them."
+                        stringResource(R.string.today_nothing_scheduled_with_asneeded)
                     }
                 )
             }
@@ -208,8 +210,8 @@ fun TodayScreen(
         sections.forEach { section ->
             item(key = "header_${section.category}") {
                 SectionTitle(
-                    text = section.category,
-                    trailing = "${section.taken} of ${section.doses.size} taken",
+                    text = categoryLabel(section.category),
+                    trailing = stringResource(R.string.today_section_progress, section.taken, section.doses.size),
                     modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
                 )
             }
@@ -233,8 +235,8 @@ fun TodayScreen(
         if (asNeededPills.isNotEmpty()) {
             item(key = "header_as_needed") {
                 SectionTitle(
-                    text = "As needed",
-                    trailing = "No reminder",
+                    text = stringResource(R.string.today_as_needed),
+                    trailing = stringResource(R.string.today_no_reminder),
                     modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
                 )
             }
@@ -270,9 +272,9 @@ private fun TodaySummaryCard(date: LocalDate, taken: Int, total: Int) {
     val fraction = if (total > 0) taken.toFloat() / total else 0f
     val percent = if (total > 0) (fraction * 100).toInt() else 0
     val summaryState = when {
-        total == 0 -> "No doses scheduled"
-        taken == total -> "All doses taken, $taken of $total"
-        else -> "$taken of $total doses taken, $percent%"
+        total == 0 -> stringResource(R.string.summary_no_doses)
+        taken == total -> stringResource(R.string.summary_all_taken_state, taken, total)
+        else -> stringResource(R.string.summary_progress_state, taken, total, percent)
     }
     Card(
         modifier = Modifier
@@ -293,9 +295,9 @@ private fun TodaySummaryCard(date: LocalDate, taken: Int, total: Int) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = when {
-                            total == 0 -> "No doses scheduled"
-                            taken == total -> "All doses taken"
-                            else -> "$taken of $total doses taken"
+                            total == 0 -> stringResource(R.string.summary_no_doses)
+                            taken == total -> stringResource(R.string.summary_all_taken)
+                            else -> stringResource(R.string.summary_doses_taken, taken, total)
                         },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
@@ -356,7 +358,7 @@ private fun PermissionCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Reminders may not arrive on time",
+                    text = stringResource(R.string.permission_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -365,11 +367,11 @@ private fun PermissionCard(
             Spacer(Modifier.height(4.dp))
             val message = when {
                 !notificationsEnabled && !exactAlarmsAllowed ->
-                    "Notifications are blocked and exact alarms are not allowed, so reminders cannot ring."
+                    stringResource(R.string.permission_message_both)
                 !notificationsEnabled ->
-                    "Notifications are blocked, so dose reminders cannot be shown."
+                    stringResource(R.string.permission_message_notifications)
                 else ->
-                    "Exact alarms are not allowed, so reminders may arrive a few minutes late."
+                    stringResource(R.string.permission_message_exact)
             }
             Text(
                 text = message,
@@ -382,12 +384,12 @@ private fun PermissionCard(
                 )
                 if (!exactAlarmsAllowed) {
                     TextButton(onClick = onEnableExactAlarms, colors = buttonColors) {
-                        Text("Allow exact alarms", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.permission_allow_exact), fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (!notificationsEnabled) {
                     TextButton(onClick = onEnableNotifications, colors = buttonColors) {
-                        Text("Allow notifications", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.permission_allow_notifications), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -465,7 +467,7 @@ private fun DoseCard(
                         )
                         if (overdue) {
                             Spacer(Modifier.width(8.dp))
-                            StatusBadge(text = "Overdue", color = MaterialTheme.colorScheme.error)
+                            StatusBadge(text = stringResource(R.string.badge_overdue), color = MaterialTheme.colorScheme.error)
                         }
                     }
                     Spacer(Modifier.height(2.dp))
@@ -493,7 +495,7 @@ private fun DoseCard(
                     if (pill.stock <= 0) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Out of stock — refill in Medicines",
+                            text = stringResource(R.string.today_out_of_stock_hint),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.error
@@ -501,14 +503,14 @@ private fun DoseCard(
                     } else if (isLowStock(pill)) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Low stock · ${pill.stock} left",
+                            text = stringResource(R.string.stock_low, pill.stock),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.tertiary
                         )
                     }
                     if (pill.stock > 0 && StockForecast.needsRefill(pill, today)) {
-                        val forecastText = StockForecast.forecastLabel(pill, today)
+                        val forecastText = forecastLabel(pill, today)
                         if (forecastText != null) {
                             Spacer(Modifier.height(2.dp))
                             Text(
@@ -536,26 +538,26 @@ private fun DoseCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Taken at ${ScheduleUtils.formatClockTime(log!!.loggedAt)}",
+                        text = stringResource(R.string.today_taken_at, ScheduleUtils.formatClockTime(log!!.loggedAt)),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = onUndo) { Text("Undo") }
+                    TextButton(onClick = onUndo) { Text(stringResource(R.string.action_undo)) }
                 }
                 skipped -> Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Skipped today",
+                        text = stringResource(R.string.today_skipped),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = onUndo) { Text("Undo") }
+                    TextButton(onClick = onUndo) { Text(stringResource(R.string.action_undo)) }
                 }
                 else -> Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -564,7 +566,7 @@ private fun DoseCard(
                 ) {
                     if (overdue) {
                         Text(
-                            text = "Missed dose",
+                            text = stringResource(R.string.today_missed_dose),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.error,
@@ -579,7 +581,7 @@ private fun DoseCard(
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                             modifier = Modifier.height(38.dp)
                         ) {
-                            Text("Skip")
+                            Text(stringResource(R.string.action_skip))
                         }
                     }
                     Button(
@@ -589,7 +591,7 @@ private fun DoseCard(
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (pill.asNeeded) "Log dose" else "Take")
+                        Text(stringResource(if (pill.asNeeded) R.string.action_log_dose else R.string.action_take))
                     }
                 }
             }

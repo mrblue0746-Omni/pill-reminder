@@ -26,8 +26,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.omnipill.app.R
 
 /** SharedPreferences file for small UI preferences (startup tip visibility, etc.). */
 const val PREF_RELIABILITY = "pill_reminder_prefs"
@@ -120,57 +122,57 @@ fun ReliabilityDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-        title = { Text("Keep reminders reliable", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.reliability_title), fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 Text(
-                    text = "Check these settings so the phone does not delay or block your reminders:",
+                    text = stringResource(R.string.reliability_intro),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(10.dp))
                 StatusRow(
-                    label = "Alarms & reminders",
+                    label = stringResource(R.string.reliability_alarms),
                     ok = exactAlarmsAllowed,
-                    okText = "Allowed — reminders fire on time",
-                    problemText = "Not allowed — reminders may arrive late",
-                    actionLabel = if (exactAlarmsAllowed) null else "Allow",
+                    okText = stringResource(R.string.reliability_alarms_ok),
+                    problemText = stringResource(R.string.reliability_alarms_problem),
+                    actionLabel = if (exactAlarmsAllowed) null else stringResource(R.string.action_allow),
                     onAction = onEnableExactAlarms
                 )
                 Spacer(Modifier.height(6.dp))
                 StatusRow(
-                    label = "Battery optimisation",
+                    label = stringResource(R.string.reliability_battery),
                     ok = batteryOptimizationDisabled,
-                    okText = "Off — background reminders allowed",
-                    problemText = "On — set battery saver to \"No restrictions\"",
-                    actionLabel = "Settings",
+                    okText = stringResource(R.string.reliability_battery_ok),
+                    problemText = stringResource(R.string.reliability_battery_problem),
+                    actionLabel = stringResource(R.string.action_settings),
                     onAction = onOpenBatterySettings
                 )
                 if (showAutostart) {
                     Spacer(Modifier.height(6.dp))
                     StatusRow(
-                        label = "Autostart",
+                        label = stringResource(R.string.reliability_autostart),
                         ok = null,
                         okText = "",
-                        problemText = "Allow Pill Reminder to start in the background (HyperOS / MIUI)",
-                        actionLabel = "Open",
+                        problemText = stringResource(R.string.reliability_autostart_problem),
+                        actionLabel = stringResource(R.string.action_open),
                         onAction = onOpenAutostartSettings
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "After a phone restart, open the app once if a reminder is missing.",
+                    text = stringResource(R.string.reliability_restart_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Got it", fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_got_it), fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = if (startupTipHidden) {
             null
         } else {
-            { TextButton(onClick = onDontShowAgain) { Text("Don't show at launch") } }
+            { TextButton(onClick = onDontShowAgain) { Text(stringResource(R.string.reliability_dont_show)) } }
         }
     )
 }

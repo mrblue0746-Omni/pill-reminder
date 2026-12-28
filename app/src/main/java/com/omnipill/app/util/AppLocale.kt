@@ -15,7 +15,12 @@ object AppLocale {
     const val SYSTEM = "system"
     const val ENGLISH = "en"
     const val SPANISH = "es"
-    val SUPPORTED = listOf(SYSTEM, ENGLISH, SPANISH)
+    const val FRENCH = "fr"
+    const val GERMAN = "de"
+    const val PORTUGUESE = "pt"
+    const val ITALIAN = "it"
+    const val HINDI = "hi"
+    val SUPPORTED = listOf(SYSTEM, ENGLISH, SPANISH, FRENCH, GERMAN, PORTUGUESE, ITALIAN, HINDI)
 
     private const val PREFS = "app_locale_prefs"
     private const val KEY_LANGUAGE = "language"
@@ -34,10 +39,10 @@ object AppLocale {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             runCatching {
                 val manager = context.getSystemService(LocaleManager::class.java)
-                val locales = when (chosen) {
-                    ENGLISH -> LocaleList.forLanguageTags(ENGLISH)
-                    SPANISH -> LocaleList.forLanguageTags(SPANISH)
-                    else -> LocaleList.getEmptyLocaleList()
+                val locales = if (chosen == SYSTEM) {
+                    LocaleList.getEmptyLocaleList()
+                } else {
+                    LocaleList.forLanguageTags(chosen)
                 }
                 manager?.applicationLocales = locales
             }
@@ -47,7 +52,11 @@ object AppLocale {
     /** Returns a context whose resources use the chosen language, or [base] for system default. */
     fun wrap(base: Context): Context {
         val tag = currentTag(base)
-        if (tag == SYSTEM) return base
+        if (tag == SYSTEM) {
+            val systemLocale = base.resources.configuration.locales[0]
+            if (systemLocale != null) Locale.setDefault(systemLocale)
+            return base
+        }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)

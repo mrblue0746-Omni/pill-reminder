@@ -31,7 +31,10 @@ summarises your adherence. Offline-first, no ads, no tracking and no network per
 - **Backup & restore** — export all medicines, schedules, stock and history to a file you choose
   (plain or encrypted with AES-256-GCM); restore by replacing everything or merging.
 - **App lock & accessibility** — optional 4–8 digit PIN lock stored as a salted PBKDF2 hash on the
-  device, screen-reader headings/descriptions, and per-app language selection (English/Español).
+  device, screen-reader headings/descriptions, and per-app language selection (English, Español,
+  Français, Deutsch, Português, Italiano and हिन्दी).
+- **Theme options** — choose light, dark or follow system, with optional Material You dynamic
+  colours from your wallpaper on Android 12 and newer.
 - **Reliable reminders** — exact `AlarmManager` alarms re-arm after firing and are restored after
   reboot, app update, time or timezone changes. A *Keep reminders reliable* dialog helps with
   Android battery optimisation / exact-alarm permissions and OEM autostart (HyperOS, MIUI, Meizu).

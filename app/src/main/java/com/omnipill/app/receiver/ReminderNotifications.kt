@@ -10,6 +10,7 @@ import com.omnipill.app.MainActivity
 import com.omnipill.app.PillApp
 import com.omnipill.app.R
 import com.omnipill.app.data.Pill
+import com.omnipill.app.util.AppLocale
 import com.omnipill.app.util.ScheduleUtils
 
 /** Builds and posts the dose reminder notification with Take / Snooze / Skip actions. */
@@ -34,13 +35,21 @@ object ReminderNotifications {
         snoozed: Boolean = false
     ) {
         val appContext = context.applicationContext
+        val localized = AppLocale.wrap(appContext)
         val slotTime = ScheduleUtils.parseSlotKey(slotKey) ?: ScheduleUtils.timesFor(pill).first()
         val timeLabel = ScheduleUtils.timeLabel(slotTime)
         val detail = buildString {
-            append(if (pill.dosage.isBlank()) "Time to take your dose" else "Take ${pill.dosage}")
+            append(
+                if (pill.dosage.isBlank()) localized.getString(R.string.notif_time_to_take_dose)
+                else localized.getString(R.string.notif_take_dosage, pill.dosage)
+            )
             if (pill.notes.isNotBlank()) append(" • ").append(pill.notes)
         }
-        val title = if (snoozed) "Snoozed reminder: ${pill.name}" else "Time for ${pill.name}"
+        val title = if (snoozed) {
+            localized.getString(R.string.notif_snoozed_title, pill.name)
+        } else {
+            localized.getString(R.string.notif_time_for, pill.name)
+        }
 
         val openIntent = Intent(appContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -68,17 +77,17 @@ object ReminderNotifications {
             .setShowWhen(true)
             .addAction(
                 R.drawable.ic_notification,
-                "Take",
+                localized.getString(R.string.notif_action_take),
                 actionIntent(appContext, ReminderReceiver.ACTION_TAKE, pill.id, dateKey, slotKey, TAKE_REQUEST_OFFSET)
             )
             .addAction(
                 R.drawable.ic_notification,
-                "Snooze 10 min",
+                localized.getString(R.string.notif_action_snooze),
                 actionIntent(appContext, ReminderReceiver.ACTION_SNOOZE, pill.id, dateKey, slotKey, SNOOZE_REQUEST_OFFSET)
             )
             .addAction(
                 0,
-                "Skip",
+                localized.getString(R.string.notif_action_skip),
                 actionIntent(appContext, ReminderReceiver.ACTION_SKIP, pill.id, dateKey, slotKey, SKIP_REQUEST_OFFSET)
             )
             .build()

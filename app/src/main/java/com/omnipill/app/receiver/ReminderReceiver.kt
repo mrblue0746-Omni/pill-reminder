@@ -8,8 +8,10 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import com.omnipill.app.PillApp
+import com.omnipill.app.R
 import com.omnipill.app.data.DoseLog
 import com.omnipill.app.data.Pill
+import com.omnipill.app.util.AppLocale
 import com.omnipill.app.util.ScheduleUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ class ReminderReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val pill = repository.getPill(pillId)
+                val localized = AppLocale.wrap(context.applicationContext)
                 val slotKey = intent.getStringExtra(EXTRA_SLOT_KEY)?.takeIf { it.isNotBlank() }
                     ?: pill?.let { defaultSlotKey(it) }
                     ?: ""
@@ -41,17 +44,26 @@ class ReminderReceiver : BroadcastReceiver() {
                     ACTION_TAKE -> if (pill != null) {
                         val taken = repository.takeDose(pill, parseDate(intent, repository.today()), slotTime)
                         ReminderNotifications.cancel(context, pillId, slotKey)
-                        if (taken) toast(context, "${pill.name} marked as taken")
+                        if (taken) toast(
+                            context,
+                            localized.getString(R.string.toast_dose_taken, pill.name)
+                        )
                     }
                     ACTION_SKIP -> if (pill != null) {
                         repository.skipDose(pill, parseDate(intent, repository.today()), slotTime)
                         ReminderNotifications.cancel(context, pillId, slotKey)
-                        toast(context, "${pill.name} skipped for this dose")
+                        toast(
+                            context,
+                            localized.getString(R.string.toast_dose_skipped, pill.name)
+                        )
                     }
                     ACTION_SNOOZE -> if (pill != null && !pill.asNeeded) {
                         ReminderNotifications.cancel(context, pillId, slotKey)
                         app.scheduler.snooze(pillId, SNOOZE_MINUTES, slotKey)
-                        toast(context, "${pill.name}: snoozed for $SNOOZE_MINUTES minutes")
+                        toast(
+                            context,
+                            localized.getString(R.string.toast_dose_snoozed, pill.name, SNOOZE_MINUTES)
+                        )
                     }
                     else -> if (pill != null && !pill.asNeeded) {
                         val todayKey = ScheduleUtils.dateKey(repository.today())

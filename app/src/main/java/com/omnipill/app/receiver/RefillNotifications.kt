@@ -10,6 +10,7 @@ import com.omnipill.app.MainActivity
 import com.omnipill.app.PillApp
 import com.omnipill.app.R
 import com.omnipill.app.data.Pill
+import com.omnipill.app.util.AppLocale
 import com.omnipill.app.util.StockForecast
 import java.time.LocalDate
 
@@ -24,6 +25,7 @@ object RefillNotifications {
 
     fun refresh(context: Context, pills: List<Pill>, today: LocalDate) {
         val appContext = context.applicationContext
+        val localized = AppLocale.wrap(appContext)
         val manager = NotificationManagerCompat.from(appContext)
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val previousIds = prefs.getStringSet(KEY_POSTED_IDS, emptySet()).orEmpty().toSet()
@@ -31,8 +33,12 @@ object RefillNotifications {
 
         pills.filter { StockForecast.needsRefill(it, today) }.forEach { pill ->
             val id = notificationId(pill.id)
-            val title = if (pill.stock <= 0) "Out of stock: ${pill.name}" else "Refill ${pill.name}"
-            val text = StockForecast.refillAlertText(pill, today)
+            val title = if (pill.stock <= 0) {
+                localized.getString(R.string.notif_out_of_stock_title, pill.name)
+            } else {
+                localized.getString(R.string.notif_refill_title, pill.name)
+            }
+            val text = StockForecast.refillAlertText(localized, pill, today)
             val openIntent = Intent(appContext, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_MEDICINES, true)

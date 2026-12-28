@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,6 +21,7 @@ import com.omnipill.app.ui.PillScreen
 import com.omnipill.app.ui.PillViewModel
 import com.omnipill.app.ui.theme.PillReminderTheme
 import com.omnipill.app.util.AppLocale
+import com.omnipill.app.util.AppTheme
 
 class MainActivity : ComponentActivity() {
     private val viewModel: PillViewModel by viewModels()
@@ -39,8 +41,13 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         requestNotificationPermission()
 
+        val themeMode = AppTheme.currentMode(this)
+        val dynamicColor = AppTheme.isDynamicColorEnabled(this)
         setContent {
-            PillReminderTheme {
+            PillReminderTheme(
+                darkTheme = AppTheme.isDark(themeMode, isSystemInDarkTheme()),
+                dynamicColor = dynamicColor
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

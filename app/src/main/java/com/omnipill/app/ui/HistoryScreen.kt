@@ -96,17 +96,17 @@ fun HistoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatCard(
-                    title = "7-day adherence",
+                    title = stringResource(R.string.history_7_day_title),
                     percent = sevenDay.percent,
-                    caption = "${sevenDay.taken} of ${sevenDay.expected} doses taken",
+                    caption = stringResource(R.string.history_doses_taken_caption, sevenDay.taken, sevenDay.expected),
                     container = MaterialTheme.colorScheme.primaryContainer,
                     content = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
-                    title = "30-day adherence",
+                    title = stringResource(R.string.history_30_day_title),
                     percent = thirtyDay.percent,
-                    caption = "${thirtyDay.taken} of ${thirtyDay.expected} doses taken",
+                    caption = stringResource(R.string.history_doses_taken_caption, thirtyDay.taken, thirtyDay.expected),
                     container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     content = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
@@ -128,8 +128,9 @@ fun HistoryScreen(
 
         item(key = "recent_header") {
             SectionTitle(
-                text = "Recent activity",
-                trailing = if (recentLogs.isEmpty()) null else "Last ${recentLogs.size} entries",
+                text = stringResource(R.string.history_recent_activity),
+                trailing = if (recentLogs.isEmpty()) null
+                else stringResource(R.string.history_last_entries, recentLogs.size),
                 modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
             )
         }
@@ -137,8 +138,8 @@ fun HistoryScreen(
         if (grouped.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
-                    title = "No doses logged yet",
-                    message = "When you take or skip a dose, it will be recorded here so you can look back at your progress."
+                    title = stringResource(R.string.history_empty_title),
+                    message = stringResource(R.string.history_empty_message)
                 )
             }
         } else {
@@ -212,14 +213,15 @@ private fun WeeklyChartCard(days: List<AdherenceDay>, today: LocalDate, skipped:
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Last 7 days",
+                    text = stringResource(R.string.history_last_7_days),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = if (skipped > 0) "$skipped skipped" else "taken / scheduled",
+                    text = if (skipped > 0) stringResource(R.string.history_skipped_count, skipped)
+                    else stringResource(R.string.history_taken_scheduled),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -238,8 +240,12 @@ private fun WeeklyChartCard(days: List<AdherenceDay>, today: LocalDate, skipped:
                         else -> MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
                     }
                     val isToday = day.date == today
-                    val dayDescription = day.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())) +
-                        ": ${day.taken} of ${day.expected} doses taken"
+                    val dayDescription = stringResource(
+                        R.string.history_day_description,
+                        day.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())),
+                        day.taken,
+                        day.expected
+                    )
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -325,7 +331,10 @@ private fun ActivityRow(log: DoseLog) {
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${log.pillName} ${if (taken) "taken" else "skipped"}",
+                    text = stringResource(
+                        if (taken) R.string.history_log_taken else R.string.history_log_skipped,
+                        log.pillName
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -348,11 +357,12 @@ private fun ActivityRow(log: DoseLog) {
     }
 }
 
+@Composable
 private fun dayHeading(dateKey: String, today: LocalDate): String {
     val date = runCatching { LocalDate.parse(dateKey) }.getOrNull() ?: return dateKey
     return when (date) {
-        today -> "Today · ${ScheduleUtils.formatFriendlyDate(date)}"
-        today.minusDays(1) -> "Yesterday · ${ScheduleUtils.formatFriendlyDate(date)}"
+        today -> stringResource(R.string.history_today, ScheduleUtils.formatFriendlyDate(date))
+        today.minusDays(1) -> stringResource(R.string.history_yesterday, ScheduleUtils.formatFriendlyDate(date))
         else -> ScheduleUtils.formatFriendlyDate(date)
     }
 }
@@ -375,7 +385,7 @@ private fun AdherenceReportCard(
         }.onFailure { error ->
             Toast.makeText(
                 context,
-                context.getString(R.string.report_error, error.message ?: "unknown error"),
+                context.getString(R.string.report_error, error.message ?: context.getString(R.string.error_unknown)),
                 Toast.LENGTH_SHORT
             ).show()
         }

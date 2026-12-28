@@ -7,6 +7,7 @@ import com.omnipill.app.data.PillDatabase
 import com.omnipill.app.data.PillRepository
 import com.omnipill.app.receiver.AlarmReminderScheduler
 import com.omnipill.app.receiver.RefillReminderScheduler
+import com.omnipill.app.util.AppLocale
 
 class PillApp : Application() {
     val scheduler: AlarmReminderScheduler by lazy { AlarmReminderScheduler(this) }
@@ -25,8 +26,9 @@ class PillApp : Application() {
         val notificationManager: NotificationManager =
             getSystemService(NotificationManager::class.java)
 
-        val doseName = "Medication reminders"
-        val doseDescription = "Reminders to take your medications on schedule"
+        val localized = AppLocale.wrap(this)
+        val doseName = localized.getString(R.string.channel_dose_name)
+        val doseDescription = localized.getString(R.string.channel_dose_desc)
         val doseChannel = NotificationChannel(CHANNEL_ID, doseName, NotificationManager.IMPORTANCE_HIGH)
             .apply {
                 description = doseDescription
@@ -34,8 +36,8 @@ class PillApp : Application() {
             }
         notificationManager.createNotificationChannel(doseChannel)
 
-        val refillName = "Refill reminders"
-        val refillDescription = "Low-stock and refill-due alerts based on your schedule forecast"
+        val refillName = localized.getString(R.string.channel_refill_name)
+        val refillDescription = localized.getString(R.string.channel_refill_desc)
         val refillChannel = NotificationChannel(
             REFILL_CHANNEL_ID,
             refillName,

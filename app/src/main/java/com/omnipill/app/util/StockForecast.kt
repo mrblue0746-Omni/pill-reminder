@@ -1,5 +1,7 @@
 package com.omnipill.app.util
 
+import android.content.Context
+import com.omnipill.app.R
 import com.omnipill.app.data.Pill
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -99,6 +101,38 @@ object StockForecast {
         }
         val forecast = forecastLabel(pill, today)
         return if (forecast == null) stockPart else "$stockPart — $forecast"
+    }
+
+    /** Localized version of [forecastLabel] for UI and notifications. */
+    fun forecastLabel(context: Context, pill: Pill, today: LocalDate): String? {
+        if (pill.asNeeded || pill.daysOfWeek == 0) return null
+        if (pill.stock <= 0) return context.getString(R.string.forecast_refill_now)
+        val days = daysUntilEmpty(pill, pill.stock, today) ?: return null
+        return when (days) {
+            0 -> context.getString(R.string.forecast_runs_out_today)
+            1 -> context.getString(R.string.forecast_runs_out_tomorrow)
+            else -> {
+                val date = today.plusDays(days.toLong())
+                context.getString(
+                    R.string.forecast_runs_out_in,
+                    days,
+                    ScheduleUtils.formatFriendlyDate(date)
+                )
+            }
+        }
+    }
+
+    /** Localized version of [refillAlertText] for notifications. */
+    fun refillAlertText(context: Context, pill: Pill, today: LocalDate): String {
+        val stockPart = when {
+            pill.stock <= 0 -> context.getString(R.string.refill_alert_out_of_stock)
+            pill.stock <= pill.lowStockThreshold ->
+                context.getString(R.string.refill_alert_only_left, pill.stock)
+            else -> context.getString(R.string.refill_alert_left, pill.stock)
+        }
+        val forecast = forecastLabel(context, pill, today)
+        return if (forecast == null) stockPart
+        else context.getString(R.string.refill_alert_combined, stockPart, forecast)
     }
 
     /**

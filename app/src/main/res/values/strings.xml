@@ -51,6 +51,23 @@
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
     <string name="language_spanish">Español</string>
+    <string name="language_french">Français</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_italian">Italiano</string>
+    <string name="language_hindi">हिन्दी</string>
+
+    <!-- Theme -->
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_subtitle">Choose light, dark or follow your device, and optionally use wallpaper-based Material You colours.</string>
+    <string name="settings_theme_change">Change</string>
+    <string name="theme_dialog_title">App theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_dynamic_title">Dynamic colours (Material You)</string>
+    <string name="theme_dynamic_subtitle">Use colours from your wallpaper on Android 12 and newer.</string>
+    <string name="theme_dynamic_unavailable">Available on Android 12 and newer</string>
 
     <!-- Backup & privacy -->
     <string name="settings_backup_title">Backup &amp; restore</string>
@@ -84,4 +101,211 @@
     <string name="share_csv">Share CSV</string>
     <string name="share_pdf">Share PDF</string>
     <string name="report_error">Could not create report: %1$s</string>
+    <string name="report_share_subject">Pill Reminder adherence report</string>
+    <string name="report_share_chooser">Share adherence report</string>
+
+    <!-- Schedule categories, ranges, repeat days -->
+    <string name="category_morning">Morning</string>
+    <string name="category_afternoon">Afternoon</string>
+    <string name="category_evening">Evening</string>
+    <string name="category_night">Night</string>
+    <string name="category_as_needed">As Needed</string>
+    <string name="today_as_needed">As needed</string>
+    <string name="time_range_morning">5:00 AM – 11:59 AM</string>
+    <string name="time_range_afternoon">12:00 PM – 4:59 PM</string>
+    <string name="time_range_evening">5:00 PM – 8:59 PM</string>
+    <string name="time_range_night">9:00 PM – 4:59 AM</string>
+    <string name="repeat_only_when_needed">Only when needed</string>
+    <string name="repeat_every_day">Every day</string>
+    <string name="repeat_weekdays">Weekdays</string>
+    <string name="repeat_weekends">Weekends</string>
+    <string name="repeat_no_days">No days selected</string>
+    <string name="day_mon">Mon</string>
+    <string name="day_tue">Tue</string>
+    <string name="day_wed">Wed</string>
+    <string name="day_thu">Thu</string>
+    <string name="day_fri">Fri</string>
+    <string name="day_sat">Sat</string>
+    <string name="day_sun">Sun</string>
+
+    <!-- Notifications and channels -->
+    <string name="channel_dose_name">Medication reminders</string>
+    <string name="channel_dose_desc">Reminders to take your medications on schedule</string>
+    <string name="channel_refill_name">Refill reminders</string>
+    <string name="channel_refill_desc">Low-stock and refill-due alerts based on your schedule forecast</string>
+    <string name="notif_time_to_take_dose">Time to take your dose</string>
+    <string name="notif_take_dosage">Take %1$s</string>
+    <string name="notif_snoozed_title">Snoozed reminder: %1$s</string>
+    <string name="notif_time_for">Time for %1$s</string>
+    <string name="notif_action_take">Take</string>
+    <string name="notif_action_snooze">Snooze 10 min</string>
+    <string name="notif_action_skip">Skip</string>
+    <string name="notif_out_of_stock_title">Out of stock: %1$s</string>
+    <string name="notif_refill_title">Refill %1$s</string>
+    <string name="toast_dose_taken">%1$s marked as taken</string>
+    <string name="toast_dose_skipped">%1$s skipped for this dose</string>
+    <string name="toast_dose_snoozed">%1$s: snoozed for %2$d minutes</string>
+
+    <!-- Stock and refill reminders -->
+    <string name="stock_out">Out of stock</string>
+    <string name="stock_low">Low stock · %1$d left</string>
+    <string name="stock_one">1 pill left</string>
+    <string name="stock_many">%1$d pills left</string>
+    <string name="forecast_refill_now">Refill now</string>
+    <string name="forecast_runs_out_today">Runs out today</string>
+    <string name="forecast_runs_out_tomorrow">Runs out tomorrow</string>
+    <string name="forecast_runs_out_in">Runs out in %1$d days (%2$s)</string>
+    <string name="refill_alert_out_of_stock">Out of stock</string>
+    <string name="refill_alert_only_left">Only %1$d left</string>
+    <string name="refill_alert_left">%1$d left</string>
+    <string name="refill_alert_combined">%1$s — %2$s</string>
+
+    <!-- Today -->
+    <string name="today_empty_title">No medications yet</string>
+    <string name="today_empty_message">Add your medicines, choose when to take them and we will remind you at the right time.</string>
+    <string name="today_add_first">Add your first medication</string>
+    <string name="today_nothing_scheduled_title">Nothing scheduled today</string>
+    <string name="today_nothing_scheduled_no_asneeded">Your medicines do not have a dose scheduled for this day of the week.</string>
+    <string name="today_nothing_scheduled_with_asneeded">No scheduled doses today — use the as-needed medicines below if you need them.</string>
+    <string name="today_section_progress">%1$d of %2$d taken</string>
+    <string name="today_no_reminder">No reminder</string>
+    <string name="summary_no_doses">No doses scheduled</string>
+    <string name="summary_all_taken_state">All doses taken, %1$d of %2$d</string>
+    <string name="summary_progress_state">%1$d of %2$d doses taken, %3$d%%</string>
+    <string name="summary_all_taken">All doses taken</string>
+    <string name="summary_doses_taken">%1$d of %2$d doses taken</string>
+    <string name="permission_title">Reminders may not arrive on time</string>
+    <string name="permission_message_both">Notifications are blocked and exact alarms are not allowed, so reminders cannot ring.</string>
+    <string name="permission_message_notifications">Notifications are blocked, so dose reminders cannot be shown.</string>
+    <string name="permission_message_exact">Exact alarms are not allowed, so reminders may arrive a few minutes late.</string>
+    <string name="permission_allow_exact">Allow exact alarms</string>
+    <string name="permission_allow_notifications">Allow notifications</string>
+    <string name="badge_overdue">Overdue</string>
+    <string name="today_out_of_stock_hint">Out of stock — refill in Medicines</string>
+    <string name="today_taken_at">Taken at %1$s</string>
+    <string name="action_undo">Undo</string>
+    <string name="today_skipped">Skipped today</string>
+    <string name="today_missed_dose">Missed dose</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_log_dose">Log dose</string>
+    <string name="action_take">Take</string>
+
+    <!-- Medicines -->
+    <string name="filter_all">All</string>
+    <string name="filter_low_stock">Low stock</string>
+    <string name="filter_refill_due">Refill due</string>
+    <string name="medicines_empty_title">Your medicine cabinet is empty</string>
+    <string name="medicines_empty_message">Add a medication with its dosage, schedule and stock count to start tracking.</string>
+    <string name="medicines_nothing_title">Nothing here</string>
+    <string name="medicines_no_low_stock">Good news — no medicine is running low on stock.</string>
+    <string name="medicines_no_refill_due">Good news — no medicine needs a refill right now.</string>
+    <string name="medicines_no_group">No medicines in this group. Try another filter.</string>
+    <string name="medicines_when_needed_no_alarm">When needed • No alarm</string>
+    <string name="action_refill">Refill</string>
+    <string name="action_edit">Edit</string>
+    <string name="cd_delete_medicine">Delete %1$s</string>
+
+    <!-- Medicine editor and dialogs -->
+    <string name="dialog_edit_medication">Edit medication</string>
+    <string name="dialog_add_medication">Add medication</string>
+    <string name="field_medicine_name">Medicine name</string>
+    <string name="error_medicine_name">Enter a medicine name</string>
+    <string name="field_dosage">Dosage (e.g. 1 tablet, 500 mg)</string>
+    <string name="editor_schedule">Schedule</string>
+    <string name="editor_reminder_times">Reminder times</string>
+    <string name="error_time_between">Pick a time between %1$s for %2$s</string>
+    <string name="cd_remove_time">Remove %1$s</string>
+    <string name="editor_add_time">Add time</string>
+    <string name="editor_category_reminders">%1$s reminders: %2$s</string>
+    <string name="editor_repeat">Repeat</string>
+    <string name="editor_pick_day">Pick at least one day of the week</string>
+    <string name="editor_as_needed_note">As-needed medicines are tracked in Today but do not ring an alarm.</string>
+    <string name="field_stock_count">Stock count</string>
+    <string name="field_low_stock_at">Low stock at</string>
+    <string name="error_stock_numbers">Stock and low-stock alert must be whole numbers</string>
+    <string name="editor_refill_note">Refill reminders appear when stock reaches the low-stock level or the forecast shows 3 days or less left.</string>
+    <string name="field_notes">Notes (e.g. take with food)</string>
+    <string name="action_save_changes">Save changes</string>
+    <string name="dialog_refill_title">Refill %1$s</string>
+    <string name="dialog_refill_desc">Current stock: %1$s. How many pills are you adding?</string>
+    <string name="field_pills_to_add">Pills to add</string>
+    <string name="error_refill_amount">Enter an amount greater than 0</string>
+    <string name="action_add_to_stock">Add to stock</string>
+    <string name="dialog_delete_title">Delete %1$s?</string>
+    <string name="dialog_delete_message">This cancels its reminder and removes its dose history. This cannot be undone.</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- History -->
+    <string name="history_7_day_title">7-day adherence</string>
+    <string name="history_30_day_title">30-day adherence</string>
+    <string name="history_doses_taken_caption">%1$d of %2$d doses taken</string>
+    <string name="history_recent_activity">Recent activity</string>
+    <string name="history_last_entries">Last %1$d entries</string>
+    <string name="history_empty_title">No doses logged yet</string>
+    <string name="history_empty_message">When you take or skip a dose, it will be recorded here so you can look back at your progress.</string>
+    <string name="history_last_7_days">Last 7 days</string>
+    <string name="history_skipped_count">%1$d skipped</string>
+    <string name="history_taken_scheduled">taken / scheduled</string>
+    <string name="history_day_description">%1$s: %2$d of %3$d doses taken</string>
+    <string name="history_log_taken">%1$s taken</string>
+    <string name="history_log_skipped">%1$s skipped</string>
+    <string name="history_today">Today · %1$s</string>
+    <string name="history_yesterday">Yesterday · %1$s</string>
+
+    <!-- View-model snackbars and errors -->
+    <string name="snack_dose_taken">%1$s marked as taken</string>
+    <string name="snack_dose_already_taken">%1$s was already taken</string>
+    <string name="snack_dose_skipped">%1$s skipped</string>
+    <string name="snack_dose_reverted">Reverted today\'s entry for %1$s</string>
+    <string name="snack_medicine_added_as_needed">%1$s added to your medicine cabinet</string>
+    <string name="snack_medicine_added_scheduled">%1$s added — reminder set for %2$s</string>
+    <string name="snack_medicine_updated">%1$s updated</string>
+    <string name="snack_medicine_deleted">%1$s and its history were deleted</string>
+    <string name="snack_refill_added">Added %1$d to %2$s</string>
+    <string name="error_could_not_open_writing">Could not open the selected file for writing</string>
+    <string name="snack_backup_saved">Backup saved</string>
+    <string name="snack_encrypted_backup_saved">Encrypted backup saved</string>
+    <string name="snack_backup_failed">Backup failed: %1$s</string>
+    <string name="error_could_not_read_file">Could not read the selected file</string>
+    <string name="snack_restore_merged">Restored: %1$d new medicines, %2$d already present, %3$d new history entries</string>
+    <string name="snack_restore_replaced">Restored %1$d medicines and %2$d history entries</string>
+    <string name="snack_restore_failed">Restore failed: %1$s</string>
+    <string name="snack_app_lock_enabled">App lock enabled</string>
+    <string name="snack_app_lock_changed">App lock PIN changed</string>
+    <string name="snack_app_lock_off">App lock turned off</string>
+    <string name="error_unknown">unknown error</string>
+
+    <!-- Reminder reliability dialog -->
+    <string name="reliability_title">Keep reminders reliable</string>
+    <string name="reliability_intro">Check these settings so the phone does not delay or block your reminders:</string>
+    <string name="reliability_alarms">Alarms &amp; reminders</string>
+    <string name="reliability_alarms_ok">Allowed — reminders fire on time</string>
+    <string name="reliability_alarms_problem">Not allowed — reminders may arrive late</string>
+    <string name="action_allow">Allow</string>
+    <string name="reliability_battery">Battery optimisation</string>
+    <string name="reliability_battery_ok">Off — background reminders allowed</string>
+    <string name="reliability_battery_problem">On — set battery saver to \"No restrictions\"</string>
+    <string name="action_settings">Settings</string>
+    <string name="reliability_autostart">Autostart</string>
+    <string name="reliability_autostart_problem">Allow Pill Reminder to start in the background (HyperOS / MIUI)</string>
+    <string name="action_open">Open</string>
+    <string name="reliability_restart_note">After a phone restart, open the app once if a reminder is missing.</string>
+    <string name="action_got_it">Got it</string>
+    <string name="reliability_dont_show">Don\'t show at launch</string>
+
+    <!-- Home-screen widget -->
+    <string name="widget_no_medicines">No medications yet</string>
+    <string name="widget_no_medicines_hint">Add a medicine to get started</string>
+    <string name="widget_no_doses_today">No doses scheduled today</string>
+    <string name="widget_no_schedule">No scheduled doses</string>
+    <string name="widget_all_taken">All doses taken today</string>
+    <string name="widget_progress_one">%1$d of %2$d dose taken</string>
+    <string name="widget_progress_many">%1$d of %2$d doses taken</string>
+    <string name="widget_due">Due</string>
+    <string name="widget_next">Next</string>
+    <string name="widget_next_format">%1$s: %2$s · %3$s</string>
+    <string name="widget_refill_due_one">Refill due: %1$s</string>
+    <string name="widget_refills_due_many">%1$d refills due</string>
+    <string name="widget_tomorrow_format">Tomorrow: %1$s · %2$s</string>
+    <string name="widget_date_format">%1$s: %2$s · %3$s</string>
 </resources>
