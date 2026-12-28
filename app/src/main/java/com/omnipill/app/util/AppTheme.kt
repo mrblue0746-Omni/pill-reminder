@@ -9,9 +9,9 @@ object AppTheme {
     const val DARK = "dark"
     val MODES = listOf(SYSTEM, LIGHT, DARK)
 
-    private const val PREFS = "app_theme_prefs"
-    private const val KEY_MODE = "mode"
-    private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+    const val PREFS = "app_theme_prefs"
+    const val KEY_MODE = "mode"
+    const val KEY_DYNAMIC_COLOR = "dynamic_color"
 
     fun currentMode(context: Context): String {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

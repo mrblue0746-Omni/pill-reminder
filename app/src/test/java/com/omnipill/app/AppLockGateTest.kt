@@ -94,52 +94,8 @@ class AppLockGateTest {
         rule.onNodeWithText("App locked").assertIsDisplayed()
     }
 
-    @Test
-    fun intentionalRecreateStaysUnlockedUntilNextBackground() {
-        AppLockManager.setPin(context, "8642")
-        AppLockCoordinator.suppressNextInitialLock()
-        setGateContent()
 
-        rule.onNodeWithText("App content").assertIsDisplayed()
 
-        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
-        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START) }
-        rule.onNodeWithText("App locked").assertIsDisplayed()
-    }
-
-    @Test
-    fun initialLockSuppressionIsConsumedEvenWhenLockIsOff() {
-        AppLockCoordinator.suppressNextInitialLock()
-        setGateContent()
-        rule.onNodeWithText("App content").assertIsDisplayed()
-
-        rule.runOnIdle {
-            AppLockManager.setPin(context, "9753")
-            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
-            owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        }
-        rule.onNodeWithText("App locked").assertIsDisplayed()
-    }
-
-    @Test
-    fun recreateSuppressionSkipsBothOutgoingStopAndIncomingStartupLock() {
-        AppLockManager.setPin(context, "1122")
-        AppLockCoordinator.suppressForRecreate()
-        setGateContent()
-
-        // Incoming Activity stays unlocked after the intentional recreate.
-        rule.onNodeWithText("App content").assertIsDisplayed()
-
-        // Outgoing Activity's ON_STOP during recreate also must not flash the lock screen.
-        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
-        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START) }
-        rule.onNodeWithText("App content").assertIsDisplayed()
-
-        // The next real background still locks immediately.
-        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
-        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START) }
-        rule.onNodeWithText("App locked").assertIsDisplayed()
-    }
 
     @Test
     fun suppressedStopLockKeepsContentForDocumentPickerReturn() {

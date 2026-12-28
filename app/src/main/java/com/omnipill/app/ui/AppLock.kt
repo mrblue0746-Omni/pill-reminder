@@ -51,7 +51,6 @@ import com.omnipill.app.security.AppLockManager
  */
 object AppLockCoordinator {
     private var suppressNextStopLock = false
-    private var suppressNextInitialLock = false
 
     /** Call immediately before launching an in-app document/activity result picker. */
     fun suppressNextStopLock() {
@@ -61,23 +60,6 @@ object AppLockCoordinator {
     internal fun consumeStopLockSuppressed(): Boolean {
         val suppressed = suppressNextStopLock
         suppressNextStopLock = false
-        return suppressed
-    }
-
-    /** Call immediately before recreating the Activity for an in-app language/theme change. */
-    fun suppressNextInitialLock() {
-        suppressNextInitialLock = true
-    }
-
-    /** Suppress both the outgoing Activity's stop-lock and the incoming Activity's cold-start lock. */
-    fun suppressForRecreate() {
-        suppressNextStopLock = true
-        suppressNextInitialLock = true
-    }
-
-    internal fun consumeInitialLockSuppressed(): Boolean {
-        val suppressed = suppressNextInitialLock
-        suppressNextInitialLock = false
         return suppressed
     }
 }
@@ -90,11 +72,7 @@ object AppLockCoordinator {
 fun AppLockGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(AppLockManager.isEnabled(context)) }
-    var locked by remember {
-        // An intentional in-app language/theme recreation keeps the unlocked session.
-        val skipInitialLock = AppLockCoordinator.consumeInitialLockSuppressed()
-        mutableStateOf(enabled && !skipInitialLock)
-    }
+    var locked by remember { mutableStateOf(enabled) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {

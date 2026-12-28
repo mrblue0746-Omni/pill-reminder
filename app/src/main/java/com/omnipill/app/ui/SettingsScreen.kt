@@ -2,7 +2,6 @@
 
 package com.omnipill.app.ui
 
-import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,9 +67,9 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val lockEnabled by viewModel.appLockEnabled.collectAsState()
-    val languageTag = remember { AppLocale.currentTag(context) }
-    val themeMode = remember { AppTheme.currentMode(context) }
-    val dynamicColor = remember { AppTheme.isDynamicColorEnabled(context) }
+    val languageTag = AppLocale.currentTag(context)
+    val themeMode = AppTheme.currentMode(context)
+    val dynamicColor = AppTheme.isDynamicColorEnabled(context)
     var showBackupDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var lockDialog by remember { mutableStateOf<LockDialogMode?>(null) }
@@ -200,12 +199,8 @@ fun SettingsScreen(
             onSelect = { tag ->
                 showLanguageDialog = false
                 if (tag != languageTag) {
-                    val activity = context as? Activity
-                    if (activity != null) AppLockCoordinator.suppressForRecreate()
-                    val systemRecreated = AppLocale.setLanguage(context, tag)
-                    // Android 13+ recreates the Activity when LocaleManager changes the locale;
-                    // only fall back to a manual recreate on older versions.
-                    if (activity != null && !systemRecreated) activity.recreate()
+                    // MainActivity observes the preference and updates the Compose tree live.
+                    AppLocale.setLanguage(context, tag)
                 }
             }
         )
@@ -218,21 +213,15 @@ fun SettingsScreen(
             onSelectMode = { mode ->
                 showThemeDialog = false
                 if (mode != themeMode) {
+                    // MainActivity observes the preference and updates the theme live.
                     AppTheme.setMode(context, mode)
-                    (context as? Activity)?.let { activity ->
-                        AppLockCoordinator.suppressForRecreate()
-                        activity.recreate()
-                    }
                 }
             },
             onToggleDynamic = { enabled ->
                 showThemeDialog = false
                 if (enabled != dynamicColor) {
+                    // MainActivity observes the preference and updates the theme live.
                     AppTheme.setDynamicColorEnabled(context, enabled)
-                    (context as? Activity)?.let { activity ->
-                        AppLockCoordinator.suppressForRecreate()
-                        activity.recreate()
-                    }
                 }
             }
         )
