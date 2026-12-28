@@ -200,11 +200,12 @@ fun SettingsScreen(
             onSelect = { tag ->
                 showLanguageDialog = false
                 if (tag != languageTag) {
-                    AppLocale.setLanguage(context, tag)
-                    (context as? Activity)?.let { activity ->
-                        AppLockCoordinator.suppressNextInitialLock()
-                        activity.recreate()
-                    }
+                    val activity = context as? Activity
+                    if (activity != null) AppLockCoordinator.suppressForRecreate()
+                    val systemRecreated = AppLocale.setLanguage(context, tag)
+                    // Android 13+ recreates the Activity when LocaleManager changes the locale;
+                    // only fall back to a manual recreate on older versions.
+                    if (activity != null && !systemRecreated) activity.recreate()
                 }
             }
         )
@@ -219,7 +220,7 @@ fun SettingsScreen(
                 if (mode != themeMode) {
                     AppTheme.setMode(context, mode)
                     (context as? Activity)?.let { activity ->
-                        AppLockCoordinator.suppressNextInitialLock()
+                        AppLockCoordinator.suppressForRecreate()
                         activity.recreate()
                     }
                 }
@@ -229,7 +230,7 @@ fun SettingsScreen(
                 if (enabled != dynamicColor) {
                     AppTheme.setDynamicColorEnabled(context, enabled)
                     (context as? Activity)?.let { activity ->
-                        AppLockCoordinator.suppressNextInitialLock()
+                        AppLockCoordinator.suppressForRecreate()
                         activity.recreate()
                     }
                 }

@@ -69,6 +69,12 @@ object AppLockCoordinator {
         suppressNextInitialLock = true
     }
 
+    /** Suppress both the outgoing Activity's stop-lock and the incoming Activity's cold-start lock. */
+    fun suppressForRecreate() {
+        suppressNextStopLock = true
+        suppressNextInitialLock = true
+    }
+
     internal fun consumeInitialLockSuppressed(): Boolean {
         val suppressed = suppressNextInitialLock
         suppressNextInitialLock = false

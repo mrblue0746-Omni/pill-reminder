@@ -122,6 +122,26 @@ class AppLockGateTest {
     }
 
     @Test
+    fun recreateSuppressionSkipsBothOutgoingStopAndIncomingStartupLock() {
+        AppLockManager.setPin(context, "1122")
+        AppLockCoordinator.suppressForRecreate()
+        setGateContent()
+
+        // Incoming Activity stays unlocked after the intentional recreate.
+        rule.onNodeWithText("App content").assertIsDisplayed()
+
+        // Outgoing Activity's ON_STOP during recreate also must not flash the lock screen.
+        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
+        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START) }
+        rule.onNodeWithText("App content").assertIsDisplayed()
+
+        // The next real background still locks immediately.
+        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP) }
+        rule.runOnIdle { owner.registry.handleLifecycleEvent(Lifecycle.Event.ON_START) }
+        rule.onNodeWithText("App locked").assertIsDisplayed()
+    }
+
+    @Test
     fun suppressedStopLockKeepsContentForDocumentPickerReturn() {
         AppLockManager.setPin(context, "1357")
         setGateContent()

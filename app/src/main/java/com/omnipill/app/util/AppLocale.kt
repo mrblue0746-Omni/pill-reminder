@@ -30,23 +30,29 @@ object AppLocale {
         return prefs.getString(KEY_LANGUAGE, SYSTEM) ?: SYSTEM
     }
 
-    fun setLanguage(context: Context, tag: String) {
+    /**
+     * Stores the chosen language and applies it through Android's per-app locale API on
+     * Android 13+. Returns true when the platform will recreate the Activity itself.
+     */
+    fun setLanguage(context: Context, tag: String): Boolean {
         val chosen = if (tag in SUPPORTED) tag else SYSTEM
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LANGUAGE, chosen)
             .apply()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            runCatching {
-                val manager = context.getSystemService(LocaleManager::class.java)
+            return runCatching {
+                val manager = context.getSystemService(LocaleManager::class.java) ?: return@runCatching false
                 val locales = if (chosen == SYSTEM) {
                     LocaleList.getEmptyLocaleList()
                 } else {
                     LocaleList.forLanguageTags(chosen)
                 }
-                manager?.applicationLocales = locales
-            }
+                manager.applicationLocales = locales
+                true
+            }.getOrDefault(false)
         }
+        return false
     }
 
     /** Returns a context whose resources use the chosen language, or [base] for system default. */

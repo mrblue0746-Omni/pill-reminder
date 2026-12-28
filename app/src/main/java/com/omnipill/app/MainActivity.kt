@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -37,6 +38,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Pick a matching window background before the first frame so recreating the Activity
+        // (for example after a theme/language change) does not flash the opposite theme.
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val dark = AppTheme.isDark(AppTheme.currentMode(this), systemDark)
+        setTheme(if (dark) R.style.Theme_PillReminder_Dark else R.style.Theme_PillReminder)
         super.onCreate(savedInstanceState)
         handleIntent(intent)
         requestNotificationPermission()

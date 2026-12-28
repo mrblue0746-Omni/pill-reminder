@@ -11,6 +11,8 @@
 - App lock now activates immediately whenever the app leaves the foreground — pressing Back,
   switching apps or turning the screen off — and also right after enabling the PIN in Settings.
 - Changing the app language, theme or dynamic colour setting no longer triggers the PIN lock.
+- Language changes no longer double-recreate the Activity on Android 13+, and the window background
+  now matches the active light/dark theme to avoid a white/black flash during recreation.
 
 ## v1.1.0 — 2026-12-28
 
