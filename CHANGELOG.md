@@ -8,6 +8,8 @@
   colours on Android 12 and newer.
 - Fixed the backup dialog occasionally reporting a password mismatch for password-less backups;
   the confirmation field only appears when a password is entered.
+- App lock now activates immediately whenever the app leaves the foreground — pressing Back,
+  switching apps or turning the screen off — and also right after enabling the PIN in Settings.
 
 ## v1.1.0 — 2026-12-28
 

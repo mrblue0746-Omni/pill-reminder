@@ -234,6 +234,7 @@ fun SettingsScreen(
                 pendingBackupPassword = password
                 showBackupDialog = false
                 val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                AppLockCoordinator.suppressNextStopLock()
                 createBackupLauncher.launch("pill-reminder-backup-$stamp.pillreminder")
             }
         )
@@ -245,6 +246,7 @@ fun SettingsScreen(
                 pendingRestorePassword = password
                 pendingMerge = merge
                 showRestoreDialog = false
+                AppLockCoordinator.suppressNextStopLock()
                 openRestoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
             }
         )

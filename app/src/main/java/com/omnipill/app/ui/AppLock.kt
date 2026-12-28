@@ -1,6 +1,5 @@
 package com.omnipill.app.ui
 
-import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,35 +44,50 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.omnipill.app.R
 import com.omnipill.app.security.AppLockManager
 
-/** How long the app can be in the background before it asks for the PIN again. */
-private const val LOCK_GRACE_MS = 30_000L
+/**
+ * Coordinates intentional in-app system pickers (for example the backup/restore document
+ * picker) with [AppLockGate] so that returning from the picker does not discard its result
+ * behind the lock screen.
+ */
+object AppLockCoordinator {
+    private var suppressNextStopLock = false
+
+    /** Call immediately before launching an in-app document/activity result picker. */
+    fun suppressNextStopLock() {
+        suppressNextStopLock = true
+    }
+
+    internal fun consumeStopLockSuppressed(): Boolean {
+        val suppressed = suppressNextStopLock
+        suppressNextStopLock = false
+        return suppressed
+    }
+}
 
 /**
- * Wraps the app content and shows the PIN screen when a lock is enabled and the app has been
- * launched or returned to after more than [LOCK_GRACE_MS] in the background.
+ * Wraps the app content and shows the PIN screen whenever a lock is enabled and the app has
+ * just been launched or has left the foreground (Home, Back, app switch or screen off).
  */
 @Composable
 fun AppLockGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(AppLockManager.isEnabled(context)) }
     var locked by remember { mutableStateOf(enabled) }
-    var leftAt by remember { mutableLongStateOf(0L) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
-                    if (!locked) leftAt = SystemClock.elapsedRealtime()
+                    // Read the preference fresh: the user may have enabled the lock in Settings
+                    // during this same Activity session.
+                    val suppressed = AppLockCoordinator.consumeStopLockSuppressed()
+                    enabled = AppLockManager.isEnabled(context)
+                    if (enabled && !suppressed) locked = true
                 }
                 Lifecycle.Event.ON_START -> {
                     enabled = AppLockManager.isEnabled(context)
-                    if (!enabled) {
-                        locked = false
-                    } else if (!locked) {
-                        val now = SystemClock.elapsedRealtime()
-                        if (leftAt != 0L && now - leftAt >= LOCK_GRACE_MS) locked = true
-                    }
+                    if (!enabled) locked = false
                 }
                 else -> Unit
             }
