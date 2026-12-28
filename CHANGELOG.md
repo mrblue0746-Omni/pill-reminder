@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 — 2026-12-28
 
 - Local backup and restore to a file chosen with Android's Storage Access Framework: plain JSON or
   password-encrypted with AES-256-GCM (PBKDF2-HMAC-SHA256), with replace-all or merge restore.
