@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -267,8 +269,15 @@ private data class TodaySection(
 private fun TodaySummaryCard(date: LocalDate, taken: Int, total: Int) {
     val fraction = if (total > 0) taken.toFloat() / total else 0f
     val percent = if (total > 0) (fraction * 100).toInt() else 0
+    val summaryState = when {
+        total == 0 -> "No doses scheduled"
+        taken == total -> "All doses taken, $taken of $total"
+        else -> "$taken of $total doses taken, $percent%"
+    }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = summaryState },
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {

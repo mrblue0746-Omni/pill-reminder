@@ -43,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,7 @@ import com.example.pillreminder.data.Pill
 import com.example.pillreminder.util.AdherenceDay
 import com.example.pillreminder.util.AdherenceSummary
 import com.example.pillreminder.util.ScheduleUtils
+import com.example.pillreminder.R
 import com.example.pillreminder.report.ReportSharer
 import com.example.pillreminder.util.computeAdherence
 import java.time.LocalDate
@@ -234,8 +238,13 @@ private fun WeeklyChartCard(days: List<AdherenceDay>, today: LocalDate, skipped:
                         else -> MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
                     }
                     val isToday = day.date == today
+                    val dayDescription = day.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())) +
+                        ": ${day.taken} of ${day.expected} doses taken"
                     Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clearAndSetSemantics { contentDescription = dayDescription },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
@@ -366,7 +375,7 @@ private fun AdherenceReportCard(
         }.onFailure { error ->
             Toast.makeText(
                 context,
-                "Could not create report: ${error.message ?: "unknown error"}",
+                context.getString(R.string.report_error, error.message ?: "unknown error"),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -380,14 +389,14 @@ private fun AdherenceReportCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
-                text = "Adherence report",
+                text = stringResource(R.string.report_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Share a summary of your doses and daily adherence as a spreadsheet (CSV) or a printable PDF. Files are created on your device and only leave the app through the share sheet you choose.",
+                text = stringResource(R.string.report_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -396,12 +405,12 @@ private fun AdherenceReportCard(
                 FilterChip(
                     selected = rangeDays == 7,
                     onClick = { rangeDays = 7 },
-                    label = { Text("7 days") }
+                    label = { Text(stringResource(R.string.report_7_days)) }
                 )
                 FilterChip(
                     selected = rangeDays == 30,
                     onClick = { rangeDays = 30 },
-                    label = { Text("30 days") }
+                    label = { Text(stringResource(R.string.report_30_days)) }
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -409,11 +418,11 @@ private fun AdherenceReportCard(
                 Button(
                     onClick = { share("csv") },
                     modifier = Modifier.weight(1f)
-                ) { Text("Share CSV") }
+                ) { Text(stringResource(R.string.share_csv)) }
                 OutlinedButton(
                     onClick = { share("pdf") },
                     modifier = Modifier.weight(1f)
-                ) { Text("Share PDF") }
+                ) { Text(stringResource(R.string.share_pdf)) }
             }
         }
     }

@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">Recordatorio de pastillas</string>
+    <string name="widget_name">Dosis de hoy</string>
+    <string name="widget_description">Consulta tu próxima dosis y el progreso de hoy de un vistazo</string>
+    <string name="widget_title">RECORDATORIO</string>
+    <string name="widget_refresh">Actualizar widget</string>
+
+    <!-- Top-level navigation -->
+    <string name="nav_today">Hoy</string>
+    <string name="nav_medicines">Medicinas</string>
+    <string name="nav_history">Historial</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="top_today">Hoy</string>
+    <string name="top_medicines">Mis medicinas</string>
+    <string name="top_medicines_one">Mis medicinas · %1$d medicina</string>
+    <string name="top_medicines_many">Mis medicinas · %1$d medicinas</string>
+    <string name="top_history">Progreso</string>
+    <string name="top_settings">Ajustes</string>
+    <string name="cd_add_medication">Añadir medicina</string>
+    <string name="cd_reliability_info">Información sobre la fiabilidad de los recordatorios</string>
+
+    <!-- App lock -->
+    <string name="app_lock_title">Aplicación bloqueada</string>
+    <string name="app_lock_subtitle">Introduce tu PIN para continuar</string>
+    <string name="app_lock_pin_label">PIN</string>
+    <string name="app_lock_incorrect">PIN incorrecto. Inténtalo de nuevo.</string>
+    <string name="app_lock_unlock">Desbloquear</string>
+    <string name="settings_app_lock_title">Bloqueo de aplicación</string>
+    <string name="settings_app_lock_subtitle_off">Pide un PIN de 4 a 8 dígitos al abrir la aplicación. El PIN se guarda solo en este dispositivo como un hash con sal.</string>
+    <string name="settings_app_lock_subtitle_on">El bloqueo está activado. El PIN se guarda solo en este dispositivo como un hash con sal.</string>
+    <string name="settings_set_pin">Establecer PIN</string>
+    <string name="settings_change_pin">Cambiar PIN</string>
+    <string name="settings_turn_off_lock">Desactivar</string>
+    <string name="lock_dialog_set_title">Establecer PIN de bloqueo</string>
+    <string name="lock_dialog_set_desc">Elige un PIN de 4 a 8 dígitos. Lo necesitarás cada vez que abras la aplicación.</string>
+    <string name="lock_dialog_change_title">Cambiar PIN de bloqueo</string>
+    <string name="lock_dialog_change_desc">Introduce tu PIN actual y elige un nuevo PIN de 4 a 8 dígitos.</string>
+    <string name="lock_dialog_disable_title">Desactivar bloqueo</string>
+    <string name="lock_dialog_disable_desc">Introduce tu PIN actual para desactivar el bloqueo.</string>
+    <string name="lock_current_pin">PIN actual</string>
+    <string name="lock_new_pin">Nuevo PIN</string>
+    <string name="lock_confirm_pin">Confirmar PIN</string>
+    <string name="lock_error_length">El PIN debe tener entre 4 y 8 dígitos</string>
+    <string name="lock_error_incorrect">PIN incorrecto</string>
+
+    <!-- Language -->
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_subtitle">Elige el idioma de la aplicación o sigue el idioma de tu dispositivo.</string>
+    <string name="settings_change_language">Cambiar</string>
+    <string name="language_dialog_title">Idioma de la aplicación</string>
+    <string name="language_system">Predeterminado del sistema</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Español</string>
+
+    <!-- Backup & privacy -->
+    <string name="settings_backup_title">Copia de seguridad y restauración</string>
+    <string name="settings_backup_subtitle">Guarda todas las medicinas, horarios, existencias e historial en un archivo que elijas: Descargas, USB o almacenamiento en la nube. Añade una contraseña para cifrar la copia con AES-256.</string>
+    <string name="settings_back_up">Crear copia</string>
+    <string name="settings_restore">Restaurar</string>
+    <string name="settings_privacy_title">Privado por diseño</string>
+    <string name="settings_privacy_subtitle">La aplicación no tiene permiso de INTERNET. Las copias solo se escriben donde elijas en el selector de archivos de Android y nada se sube automáticamente.</string>
+    <string name="backup_dialog_title">Crear copia de datos</string>
+    <string name="backup_dialog_desc">Deja la contraseña vacía para una copia sin cifrar o establece una para cifrar el archivo. Guarda la contraseña en un lugar seguro: no se puede recuperar.</string>
+    <string name="backup_password_optional">Contraseña de la copia (opcional)</string>
+    <string name="backup_confirm_password">Confirmar contraseña</string>
+    <string name="backup_passwords_mismatch">Las contraseñas no coinciden</string>
+    <string name="choose_file">Elegir archivo</string>
+    <string name="cancel">Cancelar</string>
+    <string name="restore_dialog_title">Restaurar copia</string>
+    <string name="restore_dialog_desc">Introduce la contraseña si el archivo estaba cifrado; si no, déjala vacía.</string>
+    <string name="restore_password_label">Contraseña de la copia (si existe)</string>
+    <string name="restore_mode">Modo de restauración</string>
+    <string name="replace_all">Reemplazar todo</string>
+    <string name="merge">Combinar</string>
+    <string name="restore_merge_desc">Añade medicinas e historial que falten; las entradas existentes se conservan.</string>
+    <string name="restore_replace_desc">Reemplaza todas las medicinas e historial actuales por los de la copia.</string>
+    <string name="choose_backup_file">Elegir archivo de copia</string>
+
+    <!-- Adherence reports -->
+    <string name="report_title">Informe de adherencia</string>
+    <string name="report_subtitle">Comparte un resumen de tus dosis y adherencia diaria como hoja de cálculo (CSV) o PDF imprimible. Los archivos se crean en tu dispositivo y solo salen de la aplicación mediante el menú para compartir que elijas.</string>
+    <string name="report_7_days">7 días</string>
+    <string name="report_30_days">30 días</string>
+    <string name="share_csv">Compartir CSV</string>
+    <string name="share_pdf">Compartir PDF</string>
+    <string name="report_error">No se pudo crear el informe: %1$s</string>
+</resources>

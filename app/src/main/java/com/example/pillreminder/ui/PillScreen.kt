@@ -45,11 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.example.pillreminder.R
 import com.example.pillreminder.data.Pill
 
 @Composable
@@ -126,7 +128,7 @@ fun PillScreen(viewModel: PillViewModel) {
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add medication")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_add_medication))
                 }
             }
         },
@@ -236,18 +238,19 @@ fun PillScreen(viewModel: PillViewModel) {
 
 @Composable
 private fun PillTopBar(selectedTab: Int, pillCount: Int, onShowReliability: () -> Unit) {
-    val title = when (selectedTab) {
-        PillViewModel.TAB_MEDICINES -> "My medicines"
-        PillViewModel.TAB_HISTORY -> "Progress"
-        PillViewModel.TAB_SETTINGS -> "Settings"
-        else -> "Today"
+    val titleRes = when (selectedTab) {
+        PillViewModel.TAB_MEDICINES -> R.string.top_medicines
+        PillViewModel.TAB_HISTORY -> R.string.top_history
+        PillViewModel.TAB_SETTINGS -> R.string.top_settings
+        else -> R.string.top_today
     }
+    val title = stringResource(titleRes)
     Column {
         TopAppBar(
             title = {
                 Column {
                     Text(
-                        text = "PILL REMINDER",
+                        text = stringResource(R.string.widget_title),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -256,7 +259,11 @@ private fun PillTopBar(selectedTab: Int, pillCount: Int, onShowReliability: () -
                     Text(
                         text = when {
                             selectedTab == PillViewModel.TAB_MEDICINES && pillCount > 0 ->
-                                "$title · $pillCount ${if (pillCount == 1) "medicine" else "medicines"}"
+                                if (pillCount == 1) {
+                                    stringResource(R.string.top_medicines_one, pillCount)
+                                } else {
+                                    stringResource(R.string.top_medicines_many, pillCount)
+                                }
                             else -> title
                         },
                         style = MaterialTheme.typography.titleLarge,
@@ -268,7 +275,7 @@ private fun PillTopBar(selectedTab: Int, pillCount: Int, onShowReliability: () -
                 IconButton(onClick = onShowReliability) {
                     Icon(
                         Icons.Default.Info,
-                        contentDescription = "Reminder reliability info",
+                        contentDescription = stringResource(R.string.cd_reliability_info),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -288,10 +295,10 @@ private fun PillBottomBar(selectedTab: Int, onSelect: (Int) -> Unit) {
         tonalElevation = 0.dp
     ) {
         val items = listOf(
-            Triple(PillViewModel.TAB_TODAY, "Today", Icons.Default.Home),
-            Triple(PillViewModel.TAB_MEDICINES, "Medicines", Icons.Default.List),
-            Triple(PillViewModel.TAB_HISTORY, "History", Icons.Default.DateRange),
-            Triple(PillViewModel.TAB_SETTINGS, "Settings", Icons.Default.Settings)
+            Triple(PillViewModel.TAB_TODAY, stringResource(R.string.nav_today), Icons.Default.Home),
+            Triple(PillViewModel.TAB_MEDICINES, stringResource(R.string.nav_medicines), Icons.Default.List),
+            Triple(PillViewModel.TAB_HISTORY, stringResource(R.string.nav_history), Icons.Default.DateRange),
+            Triple(PillViewModel.TAB_SETTINGS, stringResource(R.string.nav_settings), Icons.Default.Settings)
         )
         items.forEach { (index, label, icon) ->
             NavigationBarItem(

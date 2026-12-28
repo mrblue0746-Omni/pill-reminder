@@ -9,6 +9,7 @@ import com.example.pillreminder.data.DoseLog
 import com.example.pillreminder.data.Pill
 import com.example.pillreminder.receiver.RefillNotifications
 import com.example.pillreminder.receiver.ReminderNotifications
+import com.example.pillreminder.security.AppLockManager
 import com.example.pillreminder.util.ScheduleUtils
 import com.example.pillreminder.widget.PillWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,9 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    private val _appLockEnabled = MutableStateFlow(AppLockManager.isEnabled(app))
+    val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
 
     private val _pills = MutableStateFlow<List<Pill>>(emptyList())
     val pills: StateFlow<List<Pill>> = _pills.asStateFlow()
@@ -222,6 +226,29 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
                 _message.value = "Restore failed: ${error.message ?: "unknown error"}"
             }
         }
+    }
+
+    fun setAppLockPin(pin: String) {
+        if (AppLockManager.setPin(app, pin)) {
+            _appLockEnabled.value = true
+            _message.value = "App lock enabled"
+        }
+    }
+
+    fun changeAppLockPin(currentPin: String, newPin: String): Boolean {
+        if (!AppLockManager.verifyPin(app, currentPin)) return false
+        if (!AppLockManager.setPin(app, newPin)) return false
+        _appLockEnabled.value = true
+        _message.value = "App lock PIN changed"
+        return true
+    }
+
+    fun disableAppLock(currentPin: String): Boolean {
+        if (!AppLockManager.verifyPin(app, currentPin)) return false
+        AppLockManager.clearPin(app)
+        _appLockEnabled.value = false
+        _message.value = "App lock turned off"
+        return true
     }
 
     fun clearMessage() {

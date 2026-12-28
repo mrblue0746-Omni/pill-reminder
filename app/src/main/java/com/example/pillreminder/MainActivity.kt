@@ -1,6 +1,7 @@
 package com.example.pillreminder
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -14,12 +15,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.example.pillreminder.ui.AppLockGate
 import com.example.pillreminder.ui.PillScreen
 import com.example.pillreminder.ui.PillViewModel
 import com.example.pillreminder.ui.theme.PillReminderTheme
+import com.example.pillreminder.util.AppLocale
 
 class MainActivity : ComponentActivity() {
     private val viewModel: PillViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -38,7 +45,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    PillScreen(viewModel = viewModel)
+                    AppLockGate {
+                        PillScreen(viewModel = viewModel)
+                    }
                 }
             }
         }
