@@ -1,0 +1,327 @@
+package com.example.pillreminder.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.pillreminder.data.DoseLog
+import com.example.pillreminder.data.Pill
+import com.example.pillreminder.util.AdherenceDay
+import com.example.pillreminder.util.AdherenceSummary
+import com.example.pillreminder.util.ScheduleUtils
+import com.example.pillreminder.util.computeAdherence
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun HistoryScreen(
+    pills: List<Pill>,
+    logs: List<DoseLog>,
+    today: LocalDate,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
+) {
+    val thirtyDay = remember(pills, logs, today) { computeAdherence(pills, logs, today, 30) }
+    val sevenDay = remember(thirtyDay) {
+        val days = thirtyDay.days.takeLast(7)
+        AdherenceSummary(days = days, taken = days.sumOf { it.taken }, expected = days.sumOf { it.expected })
+    }
+    val skippedLast7 = remember(logs, today) {
+        val from = today.minusDays(6).toString()
+        logs.count { it.status == DoseLog.STATUS_SKIPPED && it.dateKey >= from }
+    }
+    val recentLogs = remember(logs) { logs.take(40) }
+    val grouped = remember(recentLogs) {
+        recentLogs.groupBy { it.dateKey }.toList().sortedByDescending { it.first }
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item(key = "stats") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatCard(
+                    title = "7-day adherence",
+                    percent = sevenDay.percent,
+                    caption = "${sevenDay.taken} of ${sevenDay.expected} doses taken",
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    content = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                StatCard(
+                    title = "30-day adherence",
+                    percent = thirtyDay.percent,
+                    caption = "${thirtyDay.taken} of ${thirtyDay.expected} doses taken",
+                    container = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    content = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item(key = "chart") {
+            WeeklyChartCard(days = sevenDay.days, today = today, skipped = skippedLast7)
+        }
+
+        item(key = "recent_header") {
+            SectionTitle(
+                text = "Recent activity",
+                trailing = if (recentLogs.isEmpty()) null else "Last ${recentLogs.size} entries",
+                modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
+            )
+        }
+
+        if (grouped.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    title = "No doses logged yet",
+                    message = "When you take or skip a dose, it will be recorded here so you can look back at your progress."
+                )
+            }
+        } else {
+            grouped.forEach { (dateKey, dayLogs) ->
+                item(key = "date_$dateKey") {
+                    Text(
+                        text = dayHeading(dateKey, today),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp)
+                    )
+                }
+                dayLogs.forEach { log ->
+                    item(key = "log_${log.id}_${log.pillId}_${log.dateKey}") {
+                        ActivityRow(log = log)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(
+    title: String,
+    percent: Int?,
+    caption: String,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = container)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = content.copy(alpha = 0.8f),
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (percent == null) "—" else "$percent%",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = content
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.bodySmall,
+                color = content.copy(alpha = 0.78f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeeklyChartCard(days: List<AdherenceDay>, today: LocalDate, skipped: Int) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Last 7 days",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = if (skipped > 0) "$skipped skipped" else "taken / scheduled",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().height(124.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                days.forEach { day ->
+                    val fraction = if (day.expected > 0) day.taken.toFloat() / day.expected else 0f
+                    val barColor = when {
+                        day.expected == 0 -> MaterialTheme.colorScheme.outlineVariant
+                        day.taken >= day.expected -> MaterialTheme.colorScheme.primary
+                        day.taken > 0 -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+                    }
+                    val isToday = day.date == today
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(22.dp)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
+                            ) {
+                                if (day.expected > 0) {
+                                    val barModifier = if (day.taken == 0) {
+                                        Modifier.fillMaxWidth().height(5.dp)
+                                    } else {
+                                        Modifier.fillMaxWidth().fillMaxHeight(fraction.coerceAtLeast(0.1f))
+                                    }
+                                    Box(
+                                        modifier = barModifier
+                                            .align(Alignment.BottomCenter)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(barColor)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = day.date.format(DateTimeFormatter.ofPattern("EE", Locale.getDefault())),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isToday) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${day.taken}/${day.expected}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityRow(log: DoseLog) {
+    val taken = log.status == DoseLog.STATUS_TAKEN
+    val accent = if (taken) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (taken) Icons.Default.CheckCircle else Icons.Default.Close,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "${log.pillName} ${if (taken) "taken" else "skipped"}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val subtitle = buildString {
+                    if (log.dosage.isNotBlank()) append(log.dosage).append(" • ")
+                    append(ScheduleUtils.formatClockTime(log.loggedAt))
+                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+private fun dayHeading(dateKey: String, today: LocalDate): String {
+    val date = runCatching { LocalDate.parse(dateKey) }.getOrNull() ?: return dateKey
+    return when (date) {
+        today -> "Today · ${ScheduleUtils.formatFriendlyDate(date)}"
+        today.minusDays(1) -> "Yesterday · ${ScheduleUtils.formatFriendlyDate(date)}"
+        else -> ScheduleUtils.formatFriendlyDate(date)
+    }
+}

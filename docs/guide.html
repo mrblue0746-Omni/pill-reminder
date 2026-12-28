@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guide — Pill Reminder &amp; Tracker</title>
+  <meta name="description" content="How to use Pill Reminder &amp; Tracker: add medicines, log doses, refill stock, read history and keep reminders reliable on Android.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <img src="./favicon.svg" alt="" width="30" height="30">
+        <span>Pill Reminder</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./#features">Features</a>
+        <a href="./#screenshots">Screenshots</a>
+        <a href="./#install">Install</a>
+        <a href="./guide.html">Guide</a>
+        <a href="./privacy.html">Privacy</a>
+      </nav>
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">☀</button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/mrblue0746-Omni/pill-reminder/releases/latest">Download APK</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="prose">
+      <a class="back-link" href="./">&larr; Back to app page</a>
+      <h1>User guide</h1>
+      <p>Pill Reminder &amp; Tracker keeps your medication schedule and dose history on your phone. Here is how to get the most from it.</p>
+
+      <h2>Add your first medicine</h2>
+      <ol>
+        <li>Open the <strong>Medicines</strong> tab and tap the add button.</li>
+        <li>Enter the medicine name, dosage and notes if needed.</li>
+        <li>Choose a category: <strong>Morning</strong> (5–11), <strong>Afternoon</strong> (12–16), <strong>Evening</strong> (17–20), <strong>Night</strong> (21–4), or <strong>As Needed</strong>.</li>
+        <li>Pick a reminder time within that category, choose repeat days (or every day), and set the remaining stock and low-stock threshold.</li>
+        <li>Save. The reminder alarm is scheduled immediately.</li>
+      </ol>
+
+      <h2>Track doses on Today</h2>
+      <ul>
+        <li>Today lists the medicines scheduled for today, grouped by time.</li>
+        <li>Tap <strong>Taken</strong> to log a dose and reduce stock by one, or <strong>Skipped</strong> to mark it skipped without reducing stock. Either action can be undone until the day changes.</li>
+        <li>As-needed medicines appear separately and can be logged at any time with <strong>Log dose</strong>.</li>
+        <li>A low-stock badge appears when remaining stock reaches your threshold.</li>
+      </ul>
+
+      <h2>Notification actions</h2>
+      <p>When a reminder fires you can tap <strong>Take</strong>, <strong>Skip</strong> or <strong>Snooze 10 min</strong> directly from the notification. Tapping the reminder opens the Today tab. If you already handled today's dose, further reminders for it are suppressed.</p>
+
+      <h2>Refill and edit</h2>
+      <p>Open the <strong>Medicines</strong> tab to edit a medicine, change its time or stock, refill stock in one tap, or delete it together with its history.</p>
+
+      <h2>History and adherence</h2>
+      <p>The <strong>History</strong> tab shows a 7-day adherence summary with a per-day chart, 30-day totals, and a chronological read-only log of taken and skipped doses. History is read-only; use Today to undo the current day's actions.</p>
+
+      <h2>Keep reminders reliable</h2>
+      <p>Android battery optimisation and exact-alarm restrictions can delay reminders. Open the reliability dialog from the startup prompt or the top-bar info (ⓘ) icon:</p>
+      <ul>
+        <li><strong>Alarms &amp; reminders</strong> — allow exact alarms (Android 12+), with a shortcut to the setting.</li>
+        <li><strong>Battery optimisation</strong> — set Pill Reminder to "No restrictions" or "Unrestricted".</li>
+        <li><strong>Autostart</strong> — on Xiaomi/HyperOS/MIUI, Meizu and some other OEM phones, enable autostart for Pill Reminder.</li>
+      </ul>
+      <p>Once you tick <strong>Don't show at launch</strong>, the startup prompt is skipped and the info icon still opens the dialog whenever you need it.</p>
+
+      <h2>Data and privacy</h2>
+      <p>The app works entirely offline and does not request the INTERNET permission. Your data stays on this device; uninstalling the app or clearing its storage removes all medicines and history.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Pill Reminder &amp; Tracker · MIT License</span>
+      <div class="footer-links">
+        <a href="https://github.com/mrblue0746-Omni/pill-reminder" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/mrblue0746-Omni/pill-reminder/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="./">Home</a>
+        <a href="./privacy.html">Privacy</a>
+      </div>
+    </div>
+  </footer>
+  <script src="./app.js"></script>
+</body>
+</html>

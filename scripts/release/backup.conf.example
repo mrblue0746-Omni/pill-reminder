@@ -1,0 +1,7 @@
+# Copy to ~/.config/pill-reminder/backup.env and: chmod 600 ~/.config/pill-reminder/backup.env
+# Space-separated rclone destinations (configure remotes first with: rclone config).
+# Examples:
+# RCLONE_REMOTES="gdrive:pill-reminder-backups b2:pill-reminder-backups"
+#
+# If the rclone config belongs to root (e.g. /root/.config/rclone/rclone.conf), uncomment:
+# RCLONE_USE_SUDO=1

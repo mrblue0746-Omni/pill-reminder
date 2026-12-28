@@ -1,0 +1,29 @@
+# .gitignore
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/assetWizardSettings
+/.idea/codeStyles
+/.idea/deploymentTargetSelector.xml
+/build
+/app/build
+.DS_Store
+
+# Release signing material, backups and secrets — never commit these
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.b64
+*.7z
+*.secret
+.env
+*.env
+*.env.*
+/signing/
+/secrets/

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Pre-commit guard: refuse to commit signing material, backups, env files or tokens.
+# Enable with: git config core.hooksPath .githooks
+set -euo pipefail
+
+blocked=0
+
+while IFS= read -r -d '' file; do
+  case "$file" in
+    *.jks|*.keystore|*.p12|*.pfx|*.b64|*.7z|*.pem|*.secret|*.env|*.env.*|signing/*|secrets/*|*/signing/*|*/secrets/*|*/signing.env|*/release.keystore|*/release.keystore.b64)
+      echo "ERROR: refusing to commit sensitive file: $file" >&2
+      blocked=1
+      ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+# Also inspect added lines for obvious private keys / token formats.
+if git diff --cached -U0 --no-color --diff-filter=ACMR | \
+  grep -Eq '^\+(.*)(-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})'; then
+  echo "ERROR: staged diff contains what looks like a private key or credential token." >&2
+  blocked=1
+fi
+
+if [ "$blocked" -ne 0 ]; then
+  echo "Unstage the file or remove the secret. Use 'git commit --no-verify' only if you are certain." >&2
+  exit 1
+fi
