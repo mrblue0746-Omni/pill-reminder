@@ -37,7 +37,8 @@ class BackupCodecTest {
         scheduledAt = 1_700_000_100_000L,
         loggedAt = 1_700_000_200_000L,
         status = DoseLog.STATUS_TAKEN,
-        stockAdjusted = true
+        stockAdjusted = true,
+        slotKey = "08:15"
     )
 
     @Test
@@ -68,5 +69,63 @@ class BackupCodecTest {
         assertTrue(runCatching { BackupCodec.decode(encoded, password = null) }.exceptionOrNull() is BackupException)
         assertTrue(runCatching { BackupCodec.decode(encoded, password = "wrong") }.exceptionOrNull() is BackupException)
         assertTrue(runCatching { BackupCodec.decode("not json", password = null) }.exceptionOrNull() is BackupException)
+    }
+
+    @Test
+    fun multiTimePillAndSlotKeysRoundTrip() {
+        val twiceDaily = pill.copy(timesCsv = "08:00,20:00", hour = 8, minute = 0)
+        val eveningLog = log.copy(slotKey = "20:00", dateKey = "2026-12-28")
+        val encoded = BackupCodec.encode(listOf(twiceDaily), listOf(log.copy(slotKey = "08:00"), eveningLog), null)
+
+        val decoded = BackupCodec.decode(encoded, null)
+        assertEquals("08:00,20:00", decoded.pills.single().timesCsv)
+        assertEquals(setOf("08:00", "20:00"), decoded.logs.map { it.slotKey }.toSet())
+    }
+
+    @Test
+    fun legacyPayloadWithoutSlotKeyFallsBackToPillPrimaryTime() {
+        val legacyJson = """
+            {
+              "format": "pillreminder-backup",
+              "version": 1,
+              "encrypted": false,
+              "payload": {
+                "exportedAt": 1700000000000,
+                "pills": [
+                  {
+                    "id": 5,
+                    "name": "Aspirin",
+                    "dosage": "1 tablet",
+                    "category": "Morning",
+                    "hour": 9,
+                    "minute": 30,
+                    "daysOfWeek": 127,
+                    "asNeeded": false,
+                    "stock": 10,
+                    "lowStockThreshold": 5,
+                    "notes": "",
+                    "createdAt": 1600000000000
+                  }
+                ],
+                "logs": [
+                  {
+                    "id": 8,
+                    "pillId": 5,
+                    "pillName": "Aspirin",
+                    "dosage": "1 tablet",
+                    "dateKey": "2026-12-28",
+                    "scheduledAt": 1700000000000,
+                    "loggedAt": 1700000000000,
+                    "status": "TAKEN",
+                    "stockAdjusted": true
+                  }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        val decoded = BackupCodec.decode(legacyJson, null)
+        assertEquals("", decoded.pills.single().timesCsv)
+        assertEquals("09:30", decoded.logs.single().slotKey)
     }
 }

@@ -134,6 +134,7 @@ object BackupCodec {
                     .put("lowStockThreshold", pill.lowStockThreshold)
                     .put("notes", pill.notes)
                     .put("createdAt", pill.createdAt)
+                    .put("timesCsv", pill.timesCsv)
             )
         }
         val logArray = JSONArray()
@@ -149,6 +150,7 @@ object BackupCodec {
                     .put("loggedAt", log.loggedAt)
                     .put("status", log.status)
                     .put("stockAdjusted", log.stockAdjusted)
+                    .put("slotKey", log.slotKey)
             )
         }
         return JSONObject()
@@ -178,27 +180,45 @@ object BackupCodec {
                         stock = item.optInt("stock", 0).coerceAtLeast(0),
                         lowStockThreshold = item.optInt("lowStockThreshold", 5).coerceAtLeast(0),
                         notes = item.optString("notes"),
-                        createdAt = item.optLong("createdAt", 0L)
+                        createdAt = item.optLong("createdAt", 0L),
+                        timesCsv = item.optString("timesCsv", "")
                     )
                 )
             }
         }
+        val pillsById = pills.associateBy { it.id }
         val logs = buildList {
             for (i in 0 until logsJson.length()) {
                 val item = logsJson.getJSONObject(i)
                 val status = item.optString("status")
                 if (status != DoseLog.STATUS_TAKEN && status != DoseLog.STATUS_SKIPPED) continue
+                val pillId = item.optLong("pillId", 0L)
+                val rawSlot = item.optString("slotKey", "")
+                val slotKey = if (rawSlot.isNotBlank()) {
+                    rawSlot
+                } else {
+                    // Backups created before multi-time support have no slotKey.
+                    val pill = pillsById[pillId]
+                    when {
+                        pill == null -> com.example.pillreminder.util.ScheduleUtils.slotKey(8, 0)
+                        pill.asNeeded -> com.example.pillreminder.util.ScheduleUtils.SLOT_AS_NEEDED
+                        else -> com.example.pillreminder.util.ScheduleUtils.slotKey(
+                            com.example.pillreminder.util.ScheduleUtils.timesFor(pill).first()
+                        )
+                    }
+                }
                 add(
                     DoseLog(
                         id = item.optLong("id", 0L),
-                        pillId = item.optLong("pillId", 0L),
+                        pillId = pillId,
                         pillName = item.optString("pillName"),
                         dosage = item.optString("dosage"),
                         dateKey = item.optString("dateKey"),
                         scheduledAt = item.optLong("scheduledAt", 0L),
                         loggedAt = item.optLong("loggedAt", 0L),
                         status = status,
-                        stockAdjusted = item.optBoolean("stockAdjusted", false)
+                        stockAdjusted = item.optBoolean("stockAdjusted", false),
+                        slotKey = slotKey
                     )
                 )
             }

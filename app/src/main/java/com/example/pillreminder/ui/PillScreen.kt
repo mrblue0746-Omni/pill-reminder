@@ -163,9 +163,9 @@ fun PillScreen(viewModel: PillViewModel) {
                         today = today,
                         resumeTick = resumeTick,
                         onAdd = { showAddDialog = true },
-                        onTake = viewModel::takeDose,
-                        onSkip = viewModel::skipDose,
-                        onUndo = viewModel::undoDose,
+                        onTake = { pill, time -> viewModel.takeDose(pill, time) },
+                        onSkip = { pill, time -> viewModel.skipDose(pill, time) },
+                        onUndo = { pill, time -> viewModel.undoDose(pill, time) },
                         onDayRollover = viewModel::refreshDate,
                         listState = todayListState
                     )

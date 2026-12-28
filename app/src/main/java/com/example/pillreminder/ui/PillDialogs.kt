@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,10 +20,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -44,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pillreminder.data.Pill
 import com.example.pillreminder.util.ScheduleUtils
+import java.time.LocalTime
 
 @Composable
 fun PillEditorDialog(
@@ -55,8 +62,15 @@ fun PillEditorDialog(
     var name by remember(pill) { mutableStateOf(pill?.name ?: "") }
     var dosage by remember(pill) { mutableStateOf(pill?.dosage ?: "") }
     var category by remember(pill) { mutableStateOf(pill?.category ?: ScheduleUtils.CATEGORY_MORNING) }
-    var hour by remember(pill) { mutableIntStateOf(pill?.hour ?: 8) }
-    var minute by remember(pill) { mutableIntStateOf(pill?.minute ?: 0) }
+    var times by remember(pill) {
+        mutableStateOf(
+            if (pill != null && !pill.asNeeded) {
+                ScheduleUtils.timesFor(pill)
+            } else {
+                listOf(LocalTime.of(8, 0))
+            }
+        )
+    }
     var daysOfWeek by remember(pill) { mutableIntStateOf(pill?.daysOfWeek ?: ScheduleUtils.ALL_DAYS) }
     var stockText by remember(pill) { mutableStateOf((pill?.stock ?: 30).toString()) }
     var thresholdText by remember(pill) { mutableStateOf((pill?.lowStockThreshold ?: 5).toString()) }
@@ -120,13 +134,15 @@ fun PillEditorDialog(
                                         daysOfWeek = ScheduleUtils.ALL_DAYS
                                         daysError = false
                                     }
-                                    // Keep the reminder time inside the selected time slot; if the
-                                    // current time no longer belongs to it, jump to a sensible one.
-                                    if (!ScheduleUtils.isHourInCategory(hour, option)) {
+                                    // Keep reminder times inside the selected time slot; fall back
+                                    // to a sensible default if none belong to it.
+                                    val inCategory = times.filter {
+                                        ScheduleUtils.isHourInCategory(it.hour, option)
+                                    }
+                                    times = inCategory.ifEmpty {
                                         val (defaultHour, defaultMinute) =
                                             ScheduleUtils.defaultTimeForCategory(option)
-                                        hour = defaultHour
-                                        minute = defaultMinute
+                                        listOf(LocalTime.of(defaultHour, defaultMinute))
                                     }
                                 }
                                 timeError = null
@@ -138,44 +154,92 @@ fun PillEditorDialog(
                 }
 
                 if (!asNeeded) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = ScheduleUtils.formatTime12h(hour, minute),
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Reminder time — tap to change") },
-                            singleLine = true,
-                            isError = timeError != null,
-                            supportingText = {
-                                Text(
-                                    text = timeError
-                                        ?: "${category} reminders: ${ScheduleUtils.categoryTimeRangeLabel(category)}"
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Reminder times",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        Box(
+                        Row(
                             modifier = Modifier
-                                .matchParentSize()
-                                .clip(RoundedCornerShape(4.dp))
-                                .clickable {
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            times.forEach { time ->
+                                InputChip(
+                                    selected = false,
+                                    onClick = {
+                                        TimePickerDialog(
+                                            context,
+                                            { _, hourOfDay, minuteOfHour ->
+                                                if (ScheduleUtils.isHourInCategory(hourOfDay, category)) {
+                                                    val picked = LocalTime.of(hourOfDay, minuteOfHour)
+                                                    times = (times.filterNot { it == time } + picked)
+                                                        .distinct()
+                                                        .sorted()
+                                                    timeError = null
+                                                } else {
+                                                    timeError = "Pick a time between " +
+                                                        "${ScheduleUtils.categoryTimeRangeLabel(category)} for $category"
+                                                }
+                                            },
+                                            time.hour,
+                                            time.minute,
+                                            DateFormat.is24HourFormat(context)
+                                        ).show()
+                                    },
+                                    label = { Text(ScheduleUtils.timeLabel(time)) },
+                                    trailingIcon = if (times.size > 1) {
+                                        {
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "Remove ${ScheduleUtils.timeLabel(time)}",
+                                                modifier = Modifier
+                                                    .size(16.dp)
+                                                    .clickable {
+                                                        times = times.filterNot { it == time }
+                                                    }
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    }
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    val reference = times.lastOrNull() ?: LocalTime.of(8, 0)
                                     TimePickerDialog(
                                         context,
                                         { _, hourOfDay, minuteOfHour ->
                                             if (ScheduleUtils.isHourInCategory(hourOfDay, category)) {
-                                                hour = hourOfDay
-                                                minute = minuteOfHour
+                                                val picked = LocalTime.of(hourOfDay, minuteOfHour)
+                                                times = (times + picked).distinct().sorted()
                                                 timeError = null
                                             } else {
                                                 timeError = "Pick a time between " +
                                                     "${ScheduleUtils.categoryTimeRangeLabel(category)} for $category"
                                             }
                                         },
-                                        hour,
-                                        minute,
+                                        reference.hour,
+                                        reference.minute,
                                         DateFormat.is24HourFormat(context)
                                     ).show()
                                 }
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.size(4.dp))
+                                Text("Add time")
+                            }
+                        }
+                        Text(
+                            text = timeError
+                                ?: "$category reminders: ${ScheduleUtils.categoryTimeRangeLabel(category)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (timeError != null) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -307,7 +371,11 @@ fun PillEditorDialog(
                     stockError = stock == null
                     thresholdError = threshold == null
                     daysError = !asNeeded && daysOfWeek == 0
-                    val timeInvalid = !asNeeded && !ScheduleUtils.isHourInCategory(hour, category)
+                    val orderedTimes = times.distinct().sorted()
+                    val timeInvalid = !asNeeded && (
+                        orderedTimes.isEmpty() ||
+                            orderedTimes.any { !ScheduleUtils.isHourInCategory(it.hour, category) }
+                        )
                     timeError = if (timeInvalid) {
                         "Pick a time between ${ScheduleUtils.categoryTimeRangeLabel(category)} for $category"
                     } else {
@@ -316,20 +384,22 @@ fun PillEditorDialog(
                     if (!nameError && !stockError && !thresholdError && !daysError && !timeInvalid &&
                         stock != null && threshold != null
                     ) {
+                        val primaryTime = orderedTimes.firstOrNull() ?: LocalTime.of(8, 0)
                         onSave(
                             Pill(
                                 id = pill?.id ?: 0L,
                                 name = name.trim(),
                                 dosage = dosage.trim(),
                                 category = category,
-                                hour = hour,
-                                minute = minute,
+                                hour = primaryTime.hour,
+                                minute = primaryTime.minute,
                                 daysOfWeek = if (asNeeded) 0 else daysOfWeek,
                                 asNeeded = asNeeded,
                                 stock = stock,
                                 lowStockThreshold = threshold.coerceAtLeast(0),
                                 notes = notes.trim(),
-                                createdAt = pill?.createdAt ?: System.currentTimeMillis()
+                                createdAt = pill?.createdAt ?: System.currentTimeMillis(),
+                                timesCsv = if (asNeeded) "" else ScheduleUtils.encodeTimes(orderedTimes)
                             )
                         )
                     }

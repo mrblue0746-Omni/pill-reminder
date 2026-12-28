@@ -15,14 +15,27 @@ import com.example.pillreminder.util.ScheduleUtils
 /** Builds and posts the dose reminder notification with Take / Snooze / Skip actions. */
 object ReminderNotifications {
     private const val TAG = "ReminderNotifications"
-    private const val TAKE_REQUEST_OFFSET = 1_000_000
-    private const val SNOOZE_REQUEST_OFFSET = 2_000_000
-    private const val SKIP_REQUEST_OFFSET = 3_000_000
+    private const val TAKE_REQUEST_OFFSET = 1_000_000_000
+    private const val SNOOZE_REQUEST_OFFSET = 1_100_000_000
+    private const val SKIP_REQUEST_OFFSET = 1_200_000_000
+    private const val NOTIFICATION_SLOT_AS_NEEDED = 1_500
 
-    fun notificationId(pillId: Long): Int = pillId.toInt()
+    fun notificationId(pillId: Long, slotKey: String): Int {
+        val minute = ScheduleUtils.parseSlotKey(slotKey)?.let { it.hour * 60 + it.minute }
+            ?: NOTIFICATION_SLOT_AS_NEEDED
+        return ((pillId % 100_000L).toInt() * 10_000) + minute + 1
+    }
 
-    fun show(context: Context, pill: Pill, dateKey: String, snoozed: Boolean = false) {
+    fun show(
+        context: Context,
+        pill: Pill,
+        dateKey: String,
+        slotKey: String,
+        snoozed: Boolean = false
+    ) {
         val appContext = context.applicationContext
+        val slotTime = ScheduleUtils.parseSlotKey(slotKey) ?: ScheduleUtils.timesFor(pill).first()
+        val timeLabel = ScheduleUtils.timeLabel(slotTime)
         val detail = buildString {
             append(if (pill.dosage.isBlank()) "Time to take your dose" else "Take ${pill.dosage}")
             if (pill.notes.isNotBlank()) append(" • ").append(pill.notes)
@@ -43,8 +56,8 @@ object ReminderNotifications {
         val notification = NotificationCompat.Builder(appContext, PillApp.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(detail)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("${ScheduleUtils.timeLabel(pill)} — $detail"))
+            .setContentText("$timeLabel — $detail")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$timeLabel — $detail"))
             .setContentIntent(contentIntent)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -53,20 +66,41 @@ object ReminderNotifications {
             .setOnlyAlertOnce(false)
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)
-            .addAction(R.drawable.ic_notification, "Take", actionIntent(appContext, ReminderReceiver.ACTION_TAKE, pill.id, dateKey, pill.id.toInt() + TAKE_REQUEST_OFFSET))
-            .addAction(R.drawable.ic_notification, "Snooze 10 min", actionIntent(appContext, ReminderReceiver.ACTION_SNOOZE, pill.id, dateKey, pill.id.toInt() + SNOOZE_REQUEST_OFFSET))
-            .addAction(0, "Skip", actionIntent(appContext, ReminderReceiver.ACTION_SKIP, pill.id, dateKey, pill.id.toInt() + SKIP_REQUEST_OFFSET))
+            .addAction(
+                R.drawable.ic_notification,
+                "Take",
+                actionIntent(appContext, ReminderReceiver.ACTION_TAKE, pill.id, dateKey, slotKey, TAKE_REQUEST_OFFSET)
+            )
+            .addAction(
+                R.drawable.ic_notification,
+                "Snooze 10 min",
+                actionIntent(appContext, ReminderReceiver.ACTION_SNOOZE, pill.id, dateKey, slotKey, SNOOZE_REQUEST_OFFSET)
+            )
+            .addAction(
+                0,
+                "Skip",
+                actionIntent(appContext, ReminderReceiver.ACTION_SKIP, pill.id, dateKey, slotKey, SKIP_REQUEST_OFFSET)
+            )
             .build()
 
         try {
-            NotificationManagerCompat.from(appContext).notify(notificationId(pill.id), notification)
+            NotificationManagerCompat.from(appContext)
+                .notify(notificationId(pill.id, slotKey), notification)
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission missing; reminder not shown", e)
         }
     }
 
-    fun cancel(context: Context, pillId: Long) {
-        NotificationManagerCompat.from(context.applicationContext).cancel(notificationId(pillId))
+    fun cancel(context: Context, pillId: Long, slotKey: String) {
+        NotificationManagerCompat.from(context.applicationContext)
+            .cancel(notificationId(pillId, slotKey))
+    }
+
+    /** Cancels every possible per-slot notification for a pill (used when deleting/editing). */
+    fun cancelAll(context: Context, pill: Pill) {
+        val keys = ScheduleUtils.timesFor(pill).map { ScheduleUtils.slotKey(it) } +
+            ScheduleUtils.SLOT_AS_NEEDED
+        keys.forEach { cancel(context, pill.id, it) }
     }
 
     private fun actionIntent(
@@ -74,12 +108,17 @@ object ReminderNotifications {
         action: String,
         pillId: Long,
         dateKey: String,
-        requestCode: Int
+        slotKey: String,
+        baseRequestCode: Int
     ): PendingIntent {
+        val minute = ScheduleUtils.parseSlotKey(slotKey)?.let { it.hour * 60 + it.minute }
+            ?: NOTIFICATION_SLOT_AS_NEEDED
+        val requestCode = baseRequestCode + ((pillId % 1_000L).toInt() * 10_000) + minute
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             this.action = action
             putExtra(ReminderReceiver.EXTRA_PILL_ID, pillId)
             putExtra(ReminderReceiver.EXTRA_DATE_KEY, dateKey)
+            putExtra(ReminderReceiver.EXTRA_SLOT_KEY, slotKey)
         }
         return PendingIntent.getBroadcast(
             context,

@@ -62,6 +62,7 @@ import com.example.pillreminder.util.ScheduleUtils
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 @Composable
 fun TodayScreen(
@@ -70,9 +71,9 @@ fun TodayScreen(
     today: LocalDate,
     resumeTick: Int,
     onAdd: () -> Unit,
-    onTake: (Pill) -> Unit,
-    onSkip: (Pill) -> Unit,
-    onUndo: (Pill) -> Unit,
+    onTake: (Pill, LocalTime?) -> Unit,
+    onSkip: (Pill, LocalTime?) -> Unit,
+    onUndo: (Pill, LocalTime?) -> Unit,
     onDayRollover: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState()
@@ -91,29 +92,40 @@ fun TodayScreen(
         }
     }
 
-    val logsByPill = remember(logs) { logs.associateBy { it.pillId } }
-    val scheduledToday = remember(pills, today) {
+    val logsBySlot = remember(logs) { logs.associateBy { it.pillId to it.slotKey } }
+    val scheduledDoses = remember(pills, today) {
         pills.filter { ScheduleUtils.isScheduledOn(it, today) }
-            .sortedWith(compareBy<Pill> { it.hour }.thenBy { it.minute }.thenBy { it.name.lowercase() })
+            .flatMap { pill ->
+                ScheduleUtils.timesFor(pill).map { time -> ScheduledDose(pill, time) }
+            }
+            .sortedWith(
+                compareBy<ScheduledDose> { it.time }
+                    .thenBy { it.pill.name.lowercase() }
+            )
     }
     val asNeededPills = remember(pills) {
         pills.filter { it.asNeeded }.sortedBy { it.name.lowercase() }
     }
-    val takenCount = remember(scheduledToday, logsByPill) {
-        scheduledToday.count { logsByPill[it.id]?.status == DoseLog.STATUS_TAKEN }
+    val takenCount = remember(scheduledDoses, logsBySlot) {
+        scheduledDoses.count { dose ->
+            logsBySlot[dose.pill.id to ScheduleUtils.slotKey(dose.time)]?.status == DoseLog.STATUS_TAKEN
+        }
     }
-    val sections = remember(scheduledToday, logsByPill) {
+    val sections = remember(scheduledDoses, logsBySlot) {
         ScheduleUtils.CATEGORIES
             .filter { it != ScheduleUtils.CATEGORY_AS_NEEDED }
             .mapNotNull { category ->
-                val items = scheduledToday.filter { it.category == category }
+                val items = scheduledDoses.filter { it.pill.category == category }
                 if (items.isEmpty()) {
                     null
                 } else {
                     TodaySection(
                         category = category,
-                        pills = items,
-                        taken = items.count { logsByPill[it.id]?.status == DoseLog.STATUS_TAKEN }
+                        doses = items,
+                        taken = items.count { dose ->
+                            logsBySlot[dose.pill.id to ScheduleUtils.slotKey(dose.time)]?.status ==
+                                DoseLog.STATUS_TAKEN
+                        }
                     )
                 }
             }
@@ -164,7 +176,7 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "summary") {
-            TodaySummaryCard(date = today, taken = takenCount, total = scheduledToday.size)
+            TodaySummaryCard(date = today, taken = takenCount, total = scheduledDoses.size)
         }
 
         if (!notificationsEnabled || !exactAlarmsAllowed) {
@@ -178,7 +190,7 @@ fun TodayScreen(
             }
         }
 
-        if (scheduledToday.isEmpty()) {
+        if (scheduledDoses.isEmpty()) {
             item(key = "nothing_scheduled") {
                 InfoCard(
                     title = "Nothing scheduled today",
@@ -194,18 +206,23 @@ fun TodayScreen(
             item(key = "header_${section.category}") {
                 SectionTitle(
                     text = section.category,
-                    trailing = "${section.taken} of ${section.pills.size} taken",
+                    trailing = "${section.taken} of ${section.doses.size} taken",
                     modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
                 )
             }
-            items(section.pills, key = { "pill_${it.id}" }) { pill ->
+            items(
+                section.doses,
+                key = { dose -> "dose_${dose.pill.id}_${ScheduleUtils.slotKey(dose.time)}" }
+            ) { dose ->
+                val slotKey = ScheduleUtils.slotKey(dose.time)
                 DoseCard(
-                    pill = pill,
-                    log = logsByPill[pill.id],
+                    pill = dose.pill,
+                    time = dose.time,
+                    log = logsBySlot[dose.pill.id to slotKey],
                     now = now,
-                    onTake = { onTake(pill) },
-                    onSkip = { onSkip(pill) },
-                    onUndo = { onUndo(pill) }
+                    onTake = { onTake(dose.pill, dose.time) },
+                    onSkip = { onSkip(dose.pill, dose.time) },
+                    onUndo = { onUndo(dose.pill, dose.time) }
                 )
             }
         }
@@ -220,20 +237,26 @@ fun TodayScreen(
             items(asNeededPills, key = { "as_needed_${it.id}" }) { pill ->
                 DoseCard(
                     pill = pill,
-                    log = logsByPill[pill.id],
+                    time = null,
+                    log = logsBySlot[pill.id to ScheduleUtils.SLOT_AS_NEEDED],
                     now = now,
-                    onTake = { onTake(pill) },
-                    onSkip = { onSkip(pill) },
-                    onUndo = { onUndo(pill) }
+                    onTake = { onTake(pill, null) },
+                    onSkip = { onSkip(pill, null) },
+                    onUndo = { onUndo(pill, null) }
                 )
             }
         }
     }
 }
 
+private data class ScheduledDose(
+    val pill: Pill,
+    val time: LocalTime
+)
+
 private data class TodaySection(
     val category: String,
-    val pills: List<Pill>,
+    val doses: List<ScheduledDose>,
     val taken: Int
 )
 
@@ -389,6 +412,7 @@ private fun InfoCard(title: String, message: String) {
 @Composable
 private fun DoseCard(
     pill: Pill,
+    time: LocalTime?,
     log: DoseLog?,
     now: LocalDateTime,
     onTake: () -> Unit,
@@ -397,8 +421,9 @@ private fun DoseCard(
 ) {
     val taken = log != null && log.status == DoseLog.STATUS_TAKEN
     val skipped = log != null && log.status == DoseLog.STATUS_SKIPPED
-    val scheduledDateTime = now.toLocalDate().atTime(pill.hour, pill.minute)
-    val overdue = log == null && !pill.asNeeded && scheduledDateTime.isBefore(now)
+    val scheduledDateTime = time?.let { now.toLocalDate().atTime(it) }
+    val overdue = log == null && !pill.asNeeded && scheduledDateTime != null &&
+        scheduledDateTime.isBefore(now)
 
     val containerColor = when {
         taken -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f)
@@ -433,7 +458,7 @@ private fun DoseCard(
                     Spacer(Modifier.height(2.dp))
                     val detail = buildList {
                         if (pill.dosage.isNotBlank()) add(pill.dosage)
-                        if (!pill.asNeeded) add(ScheduleUtils.timeLabel(pill))
+                        if (time != null) add(ScheduleUtils.timeLabel(time))
                     }.joinToString(" • ")
                     if (detail.isNotEmpty()) {
                         Text(

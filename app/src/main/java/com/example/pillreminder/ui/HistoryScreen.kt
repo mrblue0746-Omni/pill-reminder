@@ -129,7 +129,7 @@ fun HistoryScreen(
                     )
                 }
                 dayLogs.forEach { log ->
-                    item(key = "log_${log.id}_${log.pillId}_${log.dateKey}") {
+                    item(key = "log_${log.id}_${log.pillId}_${log.dateKey}_${log.slotKey}") {
                         ActivityRow(log = log)
                     }
                 }
@@ -303,8 +303,10 @@ private fun ActivityRow(log: DoseLog) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val slotTime = ScheduleUtils.parseSlotKey(log.slotKey)
                 val subtitle = buildString {
                     if (log.dosage.isNotBlank()) append(log.dosage).append(" • ")
+                    if (slotTime != null) append(ScheduleUtils.timeLabel(slotTime)).append(" • ")
                     append(ScheduleUtils.formatClockTime(log.loggedAt))
                 }
                 Text(

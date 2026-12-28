@@ -4,13 +4,14 @@ import com.example.pillreminder.util.ScheduleUtils
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** Abstraction over the alarm scheduler so the repository can be unit tested on the JVM. */
 interface ReminderScheduler {
     fun schedule(pill: Pill)
     fun cancel(pillId: Long)
-    fun snooze(pillId: Long, delayMinutes: Int)
+    fun snooze(pillId: Long, delayMinutes: Int, slotKey: String)
 }
 
 /**
@@ -39,12 +40,25 @@ class PillRepository(
 
     suspend fun getPill(pillId: Long): Pill? = dao.getPill(pillId)
 
-    suspend fun getLog(pillId: Long, dateKey: String): DoseLog? = dao.getLog(pillId, dateKey)
+    suspend fun getLog(pillId: Long, dateKey: String, slotKey: String): DoseLog? =
+        dao.getLog(pillId, dateKey, slotKey)
 
-    /** Inserts a new pill (id == 0) or updates an existing one, then (re)schedules its alarm. */
+    /** Convenience overload for single-slot callers / tests; resolves the pill's primary slot. */
+    suspend fun getLog(pillId: Long, dateKey: String): DoseLog? {
+        val pill = dao.getPill(pillId)
+        return dao.getLog(pillId, dateKey, defaultSlotKey(pill))
+    }
+
+    /** Inserts a new pill (id == 0) or updates an existing one, then (re)schedules its alarms. */
     suspend fun savePill(pill: Pill): Long {
-        val insertedId = dao.upsertPill(pill)
-        val saved = pill.copy(id = if (pill.id != 0L) pill.id else insertedId)
+        val times = ScheduleUtils.timesFor(pill)
+        val normalized = pill.copy(
+            hour = if (pill.asNeeded) pill.hour else times.first().hour,
+            minute = if (pill.asNeeded) pill.minute else times.first().minute,
+            timesCsv = if (pill.asNeeded) "" else ScheduleUtils.encodeTimes(times)
+        )
+        val insertedId = dao.upsertPill(normalized)
+        val saved = normalized.copy(id = if (pill.id != 0L) pill.id else insertedId)
         if (saved.asNeeded || saved.daysOfWeek == 0) {
             scheduler.cancel(saved.id)
         } else {
@@ -53,7 +67,7 @@ class PillRepository(
         return saved.id
     }
 
-    /** Removes the pill, its reminder and its dose history. */
+    /** Removes the pill, its reminders and its dose history. */
     suspend fun deletePill(pill: Pill) {
         scheduler.cancel(pill.id)
         dao.deleteLogsForPill(pill.id)
@@ -61,21 +75,17 @@ class PillRepository(
     }
 
     /**
-     * Marks the dose for [date] as taken and removes one unit from stock when available.
-     * Returns false when the dose was already marked as taken (safe to call repeatedly, e.g.
-     * from the notification action and the app at the same time).
+     * Marks the dose for [date] and [time] (or the pill's first time when omitted) as taken and
+     * removes one unit from stock when available. Returns false when this slot was already taken.
      */
-    suspend fun takeDose(pill: Pill, date: LocalDate = today()): Boolean {
+    suspend fun takeDose(pill: Pill, date: LocalDate = today(), time: LocalTime? = null): Boolean {
         val key = ScheduleUtils.dateKey(date)
-        val existing = dao.getLog(pill.id, key)
+        val slotKey = slotKeyFor(pill, time)
+        val existing = dao.getLog(pill.id, key, slotKey)
         if (existing != null && existing.status == DoseLog.STATUS_TAKEN) return false
 
         val now = clock()
-        val scheduledAt = if (pill.asNeeded) {
-            now
-        } else {
-            ScheduleUtils.scheduledAtMillis(date, pill.hour, pill.minute, zone)
-        }
+        val scheduledAt = scheduledAtFor(pill, date, time, now)
         val stockAdjusted = dao.decrementStock(pill.id) > 0
         dao.upsertLog(
             DoseLog(
@@ -87,26 +97,24 @@ class PillRepository(
                 scheduledAt = scheduledAt,
                 loggedAt = now,
                 status = DoseLog.STATUS_TAKEN,
-                stockAdjusted = stockAdjusted
+                stockAdjusted = stockAdjusted,
+                slotKey = slotKey
             )
         )
         return true
     }
 
-    /** Marks the dose for [date] as skipped, restoring stock if it had been marked taken. */
-    suspend fun skipDose(pill: Pill, date: LocalDate = today()) {
+    /** Marks the dose for [date] and [time] as skipped, restoring stock if it had been taken. */
+    suspend fun skipDose(pill: Pill, date: LocalDate = today(), time: LocalTime? = null) {
         val key = ScheduleUtils.dateKey(date)
-        val existing = dao.getLog(pill.id, key)
+        val slotKey = slotKeyFor(pill, time)
+        val existing = dao.getLog(pill.id, key, slotKey)
         if (existing != null && existing.status == DoseLog.STATUS_SKIPPED) return
         if (existing != null && existing.status == DoseLog.STATUS_TAKEN && existing.stockAdjusted) {
             dao.incrementStock(pill.id)
         }
         val now = clock()
-        val scheduledAt = if (pill.asNeeded) {
-            now
-        } else {
-            ScheduleUtils.scheduledAtMillis(date, pill.hour, pill.minute, zone)
-        }
+        val scheduledAt = scheduledAtFor(pill, date, time, now)
         dao.upsertLog(
             DoseLog(
                 id = existing?.id ?: 0,
@@ -117,18 +125,22 @@ class PillRepository(
                 scheduledAt = scheduledAt,
                 loggedAt = now,
                 status = DoseLog.STATUS_SKIPPED,
-                stockAdjusted = false
+                stockAdjusted = false,
+                slotKey = slotKey
             )
         )
     }
 
-    /** Removes today's log for the pill and puts the pill back into stock if it was taken. */
-    suspend fun undoDose(pillId: Long, dateKey: String) {
-        val existing = dao.getLog(pillId, dateKey) ?: return
+    /** Removes one slot's log and puts the pill back into stock if it had been taken. */
+    suspend fun undoDose(pillId: Long, dateKey: String, slotKey: String? = null) {
+        val resolvedSlot = slotKey ?: defaultSlotKey(dao.getPill(pillId))
+        val existing = dao.getLog(pillId, dateKey, resolvedSlot)
+            ?: (if (slotKey == null) dao.getLogsForPillDate(pillId, dateKey).firstOrNull() else null)
+            ?: return
         if (existing.status == DoseLog.STATUS_TAKEN && existing.stockAdjusted) {
             dao.incrementStock(pillId)
         }
-        dao.deleteLog(pillId, dateKey)
+        dao.deleteLog(pillId, dateKey, existing.slotKey.ifEmpty { resolvedSlot })
     }
 
     suspend fun refill(pillId: Long, amount: Int) {
@@ -181,11 +193,11 @@ class PillRepository(
             }
         }
 
-        val existingLogKeys = existingLogs.map { it.pillId to it.dateKey }.toMutableSet()
+        val existingLogKeys = existingLogs.map { Triple(it.pillId, it.dateKey, it.slotKey) }.toMutableSet()
         var logsAdded = 0
         payload.logs.forEach { log ->
             val mappedPillId = idMap[log.pillId] ?: return@forEach
-            val key = mappedPillId to log.dateKey
+            val key = Triple(mappedPillId, log.dateKey, log.slotKey)
             if (existingLogKeys.add(key)) {
                 dao.upsertLog(log.copy(id = 0L, pillId = mappedPillId))
                 logsAdded++
@@ -195,12 +207,31 @@ class PillRepository(
         return BackupImportResult(pillsAdded, pillsUpdated, logsAdded)
     }
 
+    private fun scheduledAtFor(pill: Pill, date: LocalDate, time: LocalTime?, now: Long): Long =
+        if (pill.asNeeded) {
+            now
+        } else {
+            ScheduleUtils.scheduledAtMillis(date, time ?: ScheduleUtils.timesFor(pill).first(), zone)
+        }
+
+    private fun slotKeyFor(pill: Pill, time: LocalTime?): String =
+        if (pill.asNeeded) {
+            ScheduleUtils.SLOT_AS_NEEDED
+        } else {
+            ScheduleUtils.slotKey(time ?: ScheduleUtils.timesFor(pill).first())
+        }
+
+    private fun defaultSlotKey(pill: Pill?): String = when {
+        pill == null -> ScheduleUtils.slotKey(8, 0)
+        pill.asNeeded -> ScheduleUtils.SLOT_AS_NEEDED
+        else -> ScheduleUtils.slotKey(ScheduleUtils.timesFor(pill).first())
+    }
+
     private fun sameMedicine(a: Pill, b: Pill): Boolean =
         a.name.trim().equals(b.name.trim(), ignoreCase = true) &&
             a.dosage.trim().equals(b.dosage.trim(), ignoreCase = true) &&
             a.category == b.category &&
-            a.hour == b.hour &&
-            a.minute == b.minute &&
+            ScheduleUtils.timesFor(a) == ScheduleUtils.timesFor(b) &&
             a.daysOfWeek == b.daysOfWeek &&
             a.asNeeded == b.asNeeded
 }

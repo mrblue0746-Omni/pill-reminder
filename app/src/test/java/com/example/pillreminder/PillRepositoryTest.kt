@@ -95,32 +95,47 @@ private class FakePillDao : PillDao {
     override fun observeLogsSince(minDateKey: String): Flow<List<DoseLog>> =
         logs.map { list -> list.filter { it.dateKey >= minDateKey }.sortedByDescending { it.loggedAt } }
 
-    override suspend fun getLog(pillId: Long, dateKey: String): DoseLog? =
-        logs.value.firstOrNull { it.pillId == pillId && it.dateKey == dateKey }
+    override suspend fun getLog(pillId: Long, dateKey: String, slotKey: String): DoseLog? =
+        logs.value.firstOrNull {
+            it.pillId == pillId && it.dateKey == dateKey && it.slotKey == slotKey
+        }
+
+    override suspend fun getLogsForPillDate(pillId: Long, dateKey: String): List<DoseLog> =
+        logs.value.filter { it.pillId == pillId && it.dateKey == dateKey }
 
     override suspend fun upsertLog(log: DoseLog): Long {
-        // Emulate the unique (pillId, dateKey) index with REPLACE semantics.
-        val existing = logs.value.firstOrNull { it.pillId == log.pillId && it.dateKey == log.dateKey }
+        // Emulate the unique (pillId, dateKey, slotKey) index with REPLACE semantics.
+        val existing = logs.value.firstOrNull {
+            it.pillId == log.pillId && it.dateKey == log.dateKey && it.slotKey == log.slotKey
+        }
         val id = when {
             log.id != 0L -> log.id
             existing != null -> existing.id
             else -> nextLogId++
         }
         val saved = log.copy(id = id)
-        logs.value = logs.value.filterNot { it.id == id || (it.pillId == saved.pillId && it.dateKey == saved.dateKey) } + saved
+        logs.value = logs.value.filterNot {
+            it.id == id ||
+                (it.pillId == saved.pillId && it.dateKey == saved.dateKey && it.slotKey == saved.slotKey)
+        } + saved
         return id
     }
 
     override suspend fun insertLogs(logs: List<DoseLog>) {
         logs.forEach { log ->
             val id = if (log.id == 0L) nextLogId++ else log.id
-            this.logs.value = this.logs.value.filterNot { it.id == id } + log.copy(id = id)
+            this.logs.value = this.logs.value.filterNot {
+                it.id == id ||
+                    (it.pillId == log.pillId && it.dateKey == log.dateKey && it.slotKey == log.slotKey)
+            } + log.copy(id = id)
             if (id >= nextLogId) nextLogId = id + 1
         }
     }
 
-    override suspend fun deleteLog(pillId: Long, dateKey: String) {
-        logs.value = logs.value.filterNot { it.pillId == pillId && it.dateKey == dateKey }
+    override suspend fun deleteLog(pillId: Long, dateKey: String, slotKey: String) {
+        logs.value = logs.value.filterNot {
+            it.pillId == pillId && it.dateKey == dateKey && it.slotKey == slotKey
+        }
     }
 
     override suspend fun deleteLogsForPill(pillId: Long) {
@@ -135,7 +150,7 @@ private class FakePillDao : PillDao {
 private class FakeScheduler : ReminderScheduler {
     val scheduled = mutableListOf<Pill>()
     val cancelled = mutableListOf<Long>()
-    val snoozed = mutableListOf<Pair<Long, Int>>()
+    val snoozed = mutableListOf<Triple<Long, Int, String>>()
 
     override fun schedule(pill: Pill) {
         scheduled += pill
@@ -145,8 +160,8 @@ private class FakeScheduler : ReminderScheduler {
         cancelled += pillId
     }
 
-    override fun snooze(pillId: Long, delayMinutes: Int) {
-        snoozed += pillId to delayMinutes
+    override fun snooze(pillId: Long, delayMinutes: Int, slotKey: String) {
+        snoozed += Triple(pillId, delayMinutes, slotKey)
     }
 }
 
@@ -173,21 +188,24 @@ class PillRepositoryTest {
         name: String = "Aspirin",
         category: String = ScheduleUtils.CATEGORY_MORNING,
         hour: Int = 8,
+        minute: Int = 0,
         stock: Int = 10,
         asNeeded: Boolean = false,
-        daysOfWeek: Int = ScheduleUtils.ALL_DAYS
+        daysOfWeek: Int = ScheduleUtils.ALL_DAYS,
+        timesCsv: String = ""
     ) = Pill(
         name = name,
         dosage = "1 tablet",
         category = category,
         hour = hour,
-        minute = 0,
+        minute = minute,
         daysOfWeek = daysOfWeek,
         asNeeded = asNeeded,
         stock = stock,
         lowStockThreshold = 3,
         notes = "With food",
-        createdAt = nowMillis - 86_400_000L
+        createdAt = nowMillis - 86_400_000L,
+        timesCsv = timesCsv
     )
 
     @Test
@@ -216,7 +234,12 @@ class PillRepositoryTest {
         val id = repository.savePill(newPill())
         scheduler.scheduled.clear()
 
-        val updated = repository.getPill(id)!!.copy(hour = 20, stock = 25, name = "Aspirin 500")
+        val updated = repository.getPill(id)!!.copy(
+            hour = 20,
+            stock = 25,
+            name = "Aspirin 500",
+            timesCsv = "20:00"
+        )
         val returnedId = repository.savePill(updated)
 
         assertEquals(id, returnedId)
@@ -491,5 +514,84 @@ class PillRepositoryTest {
         assertTrue(failure.isFailure)
         assertEquals(1, repository.observePills().first().size)
         assertEquals(1, repository.observeAllLogs().first().size)
+    }
+
+    @Test
+    fun savePill_normalizesMultipleDailyTimes() = runBlocking {
+        val id = repository.savePill(
+            newPill(
+                name = "Metformin",
+                category = ScheduleUtils.CATEGORY_EVENING,
+                timesCsv = " 20:30 ; 08:30, 08:30 "
+            )
+        )
+        val saved = repository.getPill(id)!!
+        assertEquals("08:30,20:30", saved.timesCsv)
+        assertEquals(8, saved.hour)
+        assertEquals(30, saved.minute)
+        assertEquals(
+            listOf(ScheduleUtils.slotKey(8, 30), ScheduleUtils.slotKey(20, 30)),
+            ScheduleUtils.timesFor(saved).map { ScheduleUtils.slotKey(it) }
+        )
+
+        // A later single-time edit via hour/minute still produces a valid times list.
+        repository.savePill(saved.copy(timesCsv = "", hour = 19, minute = 15))
+        val edited = repository.getPill(id)!!
+        assertEquals("19:15", edited.timesCsv)
+    }
+
+    @Test
+    fun takeDose_tracksEachDailyTimeAsItsOwnDoseAndStockUnit() = runBlocking {
+        val id = repository.savePill(
+            newPill(name = "Metformin", hour = 8, minute = 0, stock = 10, timesCsv = "08:00,20:30")
+        )
+        val pill = repository.getPill(id)!!
+
+        val morning = java.time.LocalTime.of(8, 0)
+        val evening = java.time.LocalTime.of(20, 30)
+
+        assertTrue(repository.takeDose(pill, today, morning))
+        assertEquals(9, repository.getPill(id)!!.stock)
+        val morningLog = repository.getLog(id, "2026-12-28", "08:00")!!
+        assertEquals(DoseLog.STATUS_TAKEN, morningLog.status)
+        assertTrue(morningLog.stockAdjusted)
+        assertEquals(ScheduleUtils.scheduledAtMillis(today, morning, utc), morningLog.scheduledAt)
+
+        // Taking the same slot again is idempotent and does not touch the other slot.
+        assertFalse(repository.takeDose(pill, today, morning))
+        assertEquals(9, repository.getPill(id)!!.stock)
+        assertNull(repository.getLog(id, "2026-12-28", "20:30"))
+
+        // The evening dose is independent and decrements stock a second time.
+        assertTrue(repository.takeDose(pill, today, evening))
+        assertEquals(8, repository.getPill(id)!!.stock)
+        val eveningLog = repository.getLog(id, "2026-12-28", "20:30")!!
+        assertEquals(DoseLog.STATUS_TAKEN, eveningLog.status)
+        assertEquals(ScheduleUtils.scheduledAtMillis(today, evening, utc), eveningLog.scheduledAt)
+        assertEquals(2, repository.observeAllLogs().first().size)
+
+        // Skipping the evening dose restores one unit but leaves the morning entry untouched.
+        repository.skipDose(pill, today, evening)
+        assertEquals(9, repository.getPill(id)!!.stock)
+        assertEquals(DoseLog.STATUS_SKIPPED, repository.getLog(id, "2026-12-28", "20:30")!!.status)
+        assertEquals(DoseLog.STATUS_TAKEN, repository.getLog(id, "2026-12-28", "08:00")!!.status)
+
+        // Undoing one slot only removes that slot's history.
+        repository.undoDose(id, "2026-12-28", "20:30")
+        assertNull(repository.getLog(id, "2026-12-28", "20:30"))
+        assertNotNull(repository.getLog(id, "2026-12-28", "08:00"))
+    }
+
+    @Test
+    fun undoDose_withoutSlotKeyFallsBackToExistingLogForTheDay() = runBlocking {
+        val id = repository.savePill(newPill(hour = 8, minute = 0, stock = 10, timesCsv = "08:00,20:00"))
+        val pill = repository.getPill(id)!!
+        repository.takeDose(pill, today, java.time.LocalTime.of(20, 0))
+
+        // Legacy callers that do not know the slot can still undo the day's only entry.
+        repository.undoDose(id, "2026-12-28")
+
+        assertEquals(10, repository.getPill(id)!!.stock)
+        assertTrue(repository.observeAllLogs().first().isEmpty())
     }
 }

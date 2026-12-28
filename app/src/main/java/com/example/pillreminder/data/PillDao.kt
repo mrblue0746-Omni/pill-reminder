@@ -54,8 +54,11 @@ interface PillDao {
     @Query("SELECT * FROM dose_logs WHERE dateKey >= :minDateKey ORDER BY loggedAt DESC")
     fun observeLogsSince(minDateKey: String): Flow<List<DoseLog>>
 
-    @Query("SELECT * FROM dose_logs WHERE pillId = :pillId AND dateKey = :dateKey LIMIT 1")
-    suspend fun getLog(pillId: Long, dateKey: String): DoseLog?
+    @Query("SELECT * FROM dose_logs WHERE pillId = :pillId AND dateKey = :dateKey AND slotKey = :slotKey LIMIT 1")
+    suspend fun getLog(pillId: Long, dateKey: String, slotKey: String): DoseLog?
+
+    @Query("SELECT * FROM dose_logs WHERE pillId = :pillId AND dateKey = :dateKey")
+    suspend fun getLogsForPillDate(pillId: Long, dateKey: String): List<DoseLog>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLog(log: DoseLog): Long
@@ -63,8 +66,8 @@ interface PillDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLogs(logs: List<DoseLog>)
 
-    @Query("DELETE FROM dose_logs WHERE pillId = :pillId AND dateKey = :dateKey")
-    suspend fun deleteLog(pillId: Long, dateKey: String)
+    @Query("DELETE FROM dose_logs WHERE pillId = :pillId AND dateKey = :dateKey AND slotKey = :slotKey")
+    suspend fun deleteLog(pillId: Long, dateKey: String, slotKey: String)
 
     @Query("DELETE FROM dose_logs WHERE pillId = :pillId")
     suspend fun deleteLogsForPill(pillId: Long)

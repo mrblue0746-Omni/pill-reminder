@@ -186,7 +186,7 @@ private fun MedicineCard(
                         text = if (pill.asNeeded) {
                             "When needed • No alarm"
                         } else {
-                            "${ScheduleUtils.timeLabel(pill)} • ${ScheduleUtils.repeatLabel(pill.daysOfWeek, false)}"
+                            "${ScheduleUtils.timeLabels(pill)} • ${ScheduleUtils.repeatLabel(pill.daysOfWeek, false)}"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

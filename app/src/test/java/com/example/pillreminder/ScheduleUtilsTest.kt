@@ -251,4 +251,89 @@ class ScheduleUtilsTest {
         assertEquals(0, summary.expected)
         assertNull(summary.percent)
     }
+
+    @Test
+    fun timesFor_parsesSortsDeduplicatesAndFallsBackToLegacyTime() {
+        val legacy = pill(hour = 9, minute = 45)
+        assertEquals(listOf(java.time.LocalTime.of(9, 45)), ScheduleUtils.timesFor(legacy))
+        assertEquals("09:45 AM", ScheduleUtils.timeLabel(legacy))
+        assertEquals("09:45 AM", ScheduleUtils.timeLabels(legacy))
+
+        val multi = legacy.copy(timesCsv = "20:15, 08:00, 08:00, bad, 25:99")
+        assertEquals(
+            listOf(java.time.LocalTime.of(8, 0), java.time.LocalTime.of(20, 15)),
+            ScheduleUtils.timesFor(multi)
+        )
+        assertEquals("08:00 AM, 08:15 PM", ScheduleUtils.timeLabels(multi))
+        assertEquals("08:00,20:15", ScheduleUtils.encodeTimes(ScheduleUtils.timesFor(multi)))
+        assertEquals("08:00", ScheduleUtils.slotKey(8, 0))
+        assertEquals(java.time.LocalTime.of(20, 15), ScheduleUtils.parseSlotKey("20:15"))
+        assertNull(ScheduleUtils.parseSlotKey(ScheduleUtils.SLOT_AS_NEEDED))
+        assertNull(ScheduleUtils.parseSlotKey("not-a-time"))
+    }
+
+    @Test
+    fun nextTrigger_picksEarliestRemainingSlotTodayAndWrapsToTomorrow() {
+        val multi = pill(hour = 8, minute = 0).copy(timesCsv = "08:00,20:00")
+
+        val beforeMorning = LocalDateTime.of(2026, 12, 28, 7, 30)
+        assertEquals(
+            millis(LocalDateTime.of(2026, 12, 28, 8, 0)),
+            ScheduleUtils.nextTriggerMillis(multi, beforeMorning, utc)
+        )
+
+        val betweenSlots = LocalDateTime.of(2026, 12, 28, 9, 0)
+        assertEquals(
+            millis(LocalDateTime.of(2026, 12, 28, 20, 0)),
+            ScheduleUtils.nextTriggerMillis(multi, betweenSlots, utc)
+        )
+
+        val afterEvening = LocalDateTime.of(2026, 12, 28, 21, 0)
+        assertEquals(
+            millis(LocalDateTime.of(2026, 12, 29, 8, 0)),
+            ScheduleUtils.nextTriggerMillis(multi, afterEvening, utc)
+        )
+
+        // Per-slot helper only considers the requested time.
+        assertEquals(
+            millis(LocalDateTime.of(2026, 12, 29, 20, 0)),
+            ScheduleUtils.nextTriggerMillis(multi, java.time.LocalTime.of(20, 0), afterEvening, utc)
+        )
+        assertEquals(
+            millis(LocalDateTime.of(2026, 12, 28, 20, 0)),
+            ScheduleUtils.nextTriggerMillis(multi, java.time.LocalTime.of(20, 0), betweenSlots, utc)
+        )
+    }
+
+    @Test
+    fun computeAdherence_countsEveryDailyTimeSeparately() {
+        val end = LocalDate.of(2026, 12, 28)
+        val addedEarly = millis(LocalDateTime.of(2026, 12, 28, 0, 0))
+        val twiceDaily = pill(name = "Twice", hour = 8, minute = 0, createdAt = addedEarly)
+            .copy(id = 1, timesCsv = "08:00,20:00")
+
+        fun log(slotKey: String) = DoseLog(
+            pillId = 1,
+            pillName = "Twice",
+            dateKey = "2026-12-28",
+            scheduledAt = 0,
+            loggedAt = 0,
+            status = DoseLog.STATUS_TAKEN,
+            slotKey = slotKey
+        )
+
+        val onlyMorning = computeAdherence(listOf(twiceDaily), listOf(log("08:00")), end, 1, utc)
+        assertEquals(2, onlyMorning.expected)
+        assertEquals(1, onlyMorning.taken)
+        assertEquals(50, onlyMorning.percent)
+
+        val both = computeAdherence(listOf(twiceDaily), listOf(log("08:00"), log("20:00")), end, 1, utc)
+        assertEquals(2, both.expected)
+        assertEquals(2, both.taken)
+        assertEquals(100, both.percent)
+
+        // A legacy log without slotKey counts towards the pill's primary time.
+        val legacy = computeAdherence(listOf(twiceDaily), listOf(log("")), end, 1, utc)
+        assertEquals(1, legacy.taken)
+    }
 }

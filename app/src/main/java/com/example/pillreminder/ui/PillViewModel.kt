@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PillViewModel(application: Application) : AndroidViewModel(application) {
@@ -84,47 +85,67 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         _today.value = repository.today()
     }
 
-    fun takeDose(pill: Pill) {
+    private fun slotKeyFor(pill: Pill, time: LocalTime?): String =
+        if (pill.asNeeded) {
+            ScheduleUtils.SLOT_AS_NEEDED
+        } else {
+            ScheduleUtils.slotKey(time ?: ScheduleUtils.timesFor(pill).first())
+        }
+
+    private fun doseLabel(pill: Pill, time: LocalTime?): String {
+        if (pill.asNeeded) return pill.name
+        val multiple = ScheduleUtils.timesFor(pill).size > 1
+        return if (multiple) {
+            "${pill.name} (${ScheduleUtils.timeLabel(time ?: ScheduleUtils.timesFor(pill).first())})"
+        } else {
+            pill.name
+        }
+    }
+
+    fun takeDose(pill: Pill, time: LocalTime? = null) {
         viewModelScope.launch {
             val date = repository.today()
             _today.value = date
-            val taken = repository.takeDose(pill, date)
-            ReminderNotifications.cancel(app, pill.id)
+            val taken = repository.takeDose(pill, date, time)
+            ReminderNotifications.cancel(app, pill.id, slotKeyFor(pill, time))
             _message.value = if (taken) {
-                "${pill.name} marked as taken"
+                "${doseLabel(pill, time)} marked as taken"
             } else {
-                "${pill.name} was already taken today"
+                "${doseLabel(pill, time)} was already taken"
             }
         }
     }
 
-    fun skipDose(pill: Pill) {
+    fun skipDose(pill: Pill, time: LocalTime? = null) {
         viewModelScope.launch {
             val date = repository.today()
             _today.value = date
-            repository.skipDose(pill, date)
-            ReminderNotifications.cancel(app, pill.id)
-            _message.value = "${pill.name} skipped for today"
+            repository.skipDose(pill, date, time)
+            ReminderNotifications.cancel(app, pill.id, slotKeyFor(pill, time))
+            _message.value = "${doseLabel(pill, time)} skipped"
         }
     }
 
-    fun undoDose(pill: Pill) {
+    fun undoDose(pill: Pill, time: LocalTime? = null) {
         viewModelScope.launch {
             val date = repository.today()
             _today.value = date
-            repository.undoDose(pill.id, ScheduleUtils.dateKey(date))
-            _message.value = "Reverted today's entry for ${pill.name}"
+            repository.undoDose(pill.id, ScheduleUtils.dateKey(date), slotKeyFor(pill, time))
+            _message.value = "Reverted today's entry for ${doseLabel(pill, time)}"
         }
     }
 
     fun savePill(pill: Pill) {
         viewModelScope.launch {
             val isNew = pill.id == 0L
+            val previous = if (isNew) null else repository.getPill(pill.id)
             val savedId = repository.savePill(pill)
-            ReminderNotifications.cancel(app, savedId)
+            // Clear any stale notification for both old and new reminder times.
+            previous?.let { ReminderNotifications.cancelAll(app, it) }
+            repository.getPill(savedId)?.let { ReminderNotifications.cancelAll(app, it) }
             _message.value = when {
                 isNew && pill.asNeeded -> "${pill.name} added to your medicine cabinet"
-                isNew -> "${pill.name} added — reminder set for ${ScheduleUtils.timeLabel(pill)}"
+                isNew -> "${pill.name} added — reminder set for ${ScheduleUtils.timeLabels(pill)}"
                 else -> "${pill.name} updated"
             }
         }
@@ -133,7 +154,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
     fun deletePill(pill: Pill) {
         viewModelScope.launch {
             repository.deletePill(pill)
-            ReminderNotifications.cancel(app, pill.id)
+            ReminderNotifications.cancelAll(app, pill)
             _message.value = "${pill.name} and its history were deleted"
         }
     }

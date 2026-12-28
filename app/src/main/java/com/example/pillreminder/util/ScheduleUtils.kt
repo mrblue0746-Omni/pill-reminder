@@ -6,6 +6,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -17,6 +18,9 @@ object ScheduleUtils {
     const val CATEGORY_EVENING = "Evening"
     const val CATEGORY_NIGHT = "Night"
     const val CATEGORY_AS_NEEDED = "As Needed"
+
+    /** Slot key stored in dose logs for as-needed medicines. */
+    const val SLOT_AS_NEEDED = "asneeded"
 
     val CATEGORIES = listOf(
         CATEGORY_MORNING,
@@ -46,7 +50,43 @@ object ScheduleUtils {
         return String.format(Locale.US, "%02d:%02d %s", h12, minute, suffix)
     }
 
-    fun timeLabel(pill: Pill): String = formatTime12h(pill.hour, pill.minute)
+    fun timeLabel(time: LocalTime): String = formatTime12h(time.hour, time.minute)
+
+    fun slotKey(hour: Int, minute: Int): String =
+        String.format(Locale.US, "%02d:%02d", hour, minute)
+
+    fun slotKey(time: LocalTime): String = slotKey(time.hour, time.minute)
+
+    fun parseSlotKey(slotKey: String): LocalTime? {
+        if (slotKey == SLOT_AS_NEEDED) return null
+        val parts = slotKey.split(":")
+        if (parts.size != 2) return null
+        val hour = parts[0].toIntOrNull() ?: return null
+        val minute = parts[1].toIntOrNull() ?: return null
+        if (hour !in 0..23 || minute !in 0..59) return null
+        return LocalTime.of(hour, minute)
+    }
+
+    /** All reminder times for [pill], sorted and de-duplicated; legacy single-time pills fall back to hour/minute. */
+    fun timesFor(pill: Pill): List<LocalTime> {
+        val parsed = pill.timesCsv
+            .split(',', ';', ' ')
+            .mapNotNull { raw ->
+                val value = raw.trim()
+                if (value.isEmpty()) return@mapNotNull null
+                parseSlotKey(value)
+            }
+            .distinct()
+            .sorted()
+        return parsed.ifEmpty { listOf(LocalTime.of(pill.hour.coerceIn(0, 23), pill.minute.coerceIn(0, 59))) }
+    }
+
+    fun encodeTimes(times: List<LocalTime>): String =
+        times.distinct().sorted().joinToString(",") { slotKey(it) }
+
+    fun timeLabel(pill: Pill): String = timeLabel(timesFor(pill).first())
+
+    fun timeLabels(pill: Pill): String = timesFor(pill).joinToString(", ") { timeLabel(it) }
 
     fun slotForHour(hour: Int): String = when (hour) {
         in 5..11 -> CATEGORY_MORNING
@@ -94,15 +134,27 @@ object ScheduleUtils {
 
     /**
      * Epoch millis of the next time [pill] should ring strictly after [now], or null when the
-     * medication has no schedule (as-needed or no days selected).
+     * medication has no schedule (as-needed or no days selected). With multiple daily times the
+     * earliest upcoming time across all slots is returned.
      */
     fun nextTriggerMillis(pill: Pill, now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Long? {
+        if (pill.asNeeded || pill.daysOfWeek == 0) return null
+        return timesFor(pill).mapNotNull { time -> nextTriggerMillis(pill, time, now, zone) }.minOrNull()
+    }
+
+    /** Next occurrence of one specific reminder time [time] for [pill] strictly after [now]. */
+    fun nextTriggerMillis(
+        pill: Pill,
+        time: LocalTime,
+        now: LocalDateTime,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): Long? {
         if (pill.asNeeded || pill.daysOfWeek == 0) return null
         val today = now.toLocalDate()
         for (offset in 0..7) {
             val date = today.plusDays(offset.toLong())
             if (!isScheduledOn(pill, date)) continue
-            val candidate = date.atTime(pill.hour, pill.minute)
+            val candidate = date.atTime(time)
             if (candidate.isAfter(now)) {
                 return candidate.atZone(zone).toInstant().toEpochMilli()
             }
@@ -117,6 +169,9 @@ object ScheduleUtils {
 
     fun scheduledAtMillis(date: LocalDate, hour: Int, minute: Int, zone: ZoneId = ZoneId.systemDefault()): Long =
         date.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+
+    fun scheduledAtMillis(date: LocalDate, time: LocalTime, zone: ZoneId = ZoneId.systemDefault()): Long =
+        date.atTime(time).atZone(zone).toInstant().toEpochMilli()
 
     fun createdOnDate(pill: Pill, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
         Instant.ofEpochMilli(pill.createdAt).atZone(zone).toLocalDate()
@@ -154,9 +209,18 @@ fun computeAdherence(
     dayCount: Int = 7,
     zone: ZoneId = ZoneId.systemDefault()
 ): AdherenceSummary {
+    val pillsById = pills.associateBy { it.id }
     val takenKeys = logs
         .filter { it.status == DoseLog.STATUS_TAKEN }
-        .map { it.pillId to it.dateKey }
+        .map { log ->
+            // Legacy logs without a slot count towards the pill's primary time.
+            val slot = if (log.slotKey.isNotBlank()) {
+                log.slotKey
+            } else {
+                pillsById[log.pillId]?.let { ScheduleUtils.slotKey(ScheduleUtils.timesFor(it).first()) } ?: ""
+            }
+            Triple(log.pillId, log.dateKey, slot)
+        }
         .toSet()
     val days = (dayCount - 1 downTo 0).map { back ->
         val date = endDate.minusDays(back.toLong())
@@ -165,8 +229,9 @@ fun computeAdherence(
         var taken = 0
         pills.forEach { pill ->
             if (ScheduleUtils.isScheduledOn(pill, date) && !date.isBefore(ScheduleUtils.createdOnDate(pill, zone))) {
-                expected++
-                if ((pill.id to key) in takenKeys) taken++
+                val slots = ScheduleUtils.timesFor(pill).map { ScheduleUtils.slotKey(it) }
+                expected += slots.size
+                taken += slots.count { slot -> Triple(pill.id, key, slot) in takenKeys }
             }
         }
         AdherenceDay(date, taken, expected)
