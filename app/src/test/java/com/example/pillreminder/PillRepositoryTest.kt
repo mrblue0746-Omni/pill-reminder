@@ -1,5 +1,6 @@
 package com.example.pillreminder
 
+import com.example.pillreminder.data.BackupCodec
 import com.example.pillreminder.data.DoseLog
 import com.example.pillreminder.data.Pill
 import com.example.pillreminder.data.PillDao
@@ -18,6 +19,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -45,8 +49,20 @@ private class FakePillDao : PillDao {
         return id
     }
 
+    override suspend fun insertPills(pills: List<Pill>) {
+        pills.forEach { pill ->
+            val id = if (pill.id == 0L) nextPillId++ else pill.id
+            this.pills.value = this.pills.value.filterNot { it.id == id } + pill.copy(id = id)
+            if (id >= nextPillId) nextPillId = id + 1
+        }
+    }
+
     override suspend fun deletePillById(pillId: Long) {
         pills.value = pills.value.filterNot { it.id == pillId }
+    }
+
+    override suspend fun deleteAllPills() {
+        pills.value = emptyList()
     }
 
     override suspend fun decrementStock(pillId: Long): Int {
@@ -74,6 +90,8 @@ private class FakePillDao : PillDao {
     override fun observeAllLogs(): Flow<List<DoseLog>> =
         logs.map { list -> list.sortedByDescending { it.loggedAt } }
 
+    override suspend fun getAllLogs(): List<DoseLog> = logs.value.sortedByDescending { it.loggedAt }
+
     override fun observeLogsSince(minDateKey: String): Flow<List<DoseLog>> =
         logs.map { list -> list.filter { it.dateKey >= minDateKey }.sortedByDescending { it.loggedAt } }
 
@@ -93,12 +111,24 @@ private class FakePillDao : PillDao {
         return id
     }
 
+    override suspend fun insertLogs(logs: List<DoseLog>) {
+        logs.forEach { log ->
+            val id = if (log.id == 0L) nextLogId++ else log.id
+            this.logs.value = this.logs.value.filterNot { it.id == id } + log.copy(id = id)
+            if (id >= nextLogId) nextLogId = id + 1
+        }
+    }
+
     override suspend fun deleteLog(pillId: Long, dateKey: String) {
         logs.value = logs.value.filterNot { it.pillId == pillId && it.dateKey == dateKey }
     }
 
     override suspend fun deleteLogsForPill(pillId: Long) {
         logs.value = logs.value.filterNot { it.pillId == pillId }
+    }
+
+    override suspend fun deleteAllLogs() {
+        logs.value = emptyList()
     }
 }
 
@@ -120,6 +150,8 @@ private class FakeScheduler : ReminderScheduler {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class PillRepositoryTest {
     private val utc = ZoneId.of("UTC")
     private val now = LocalDateTime.of(2026, 12, 28, 9, 0) // Monday 09:00
@@ -373,5 +405,91 @@ class PillRepositoryTest {
     fun today_usesInjectedClockAndZone() {
         assertEquals(today, repository.today())
         assertEquals(nowMillis, repository.nowMillis())
+    }
+
+    @Test
+    fun exportAndImportBackup_replacesAllDataAndReschedules() = runBlocking {
+        val id = repository.savePill(newPill(stock = 10))
+        repository.takeDose(repository.getPill(id)!!, today)
+        val backup = repository.exportBackup(password = "secret-pass")
+
+        // Wipe and replace with a different medicine, then restore the encrypted backup.
+        repository.deletePill(repository.getPill(id)!!)
+        repository.savePill(newPill(name = "Temporary"))
+        scheduler.scheduled.clear()
+        scheduler.cancelled.clear()
+
+        val result = repository.importBackup(backup, "secret-pass", merge = false)
+
+        assertEquals(1, result.pillsAdded)
+        assertEquals(1, result.logsAdded)
+        assertEquals(listOf("Aspirin"), repository.observePills().first().map { it.name })
+        val restored = repository.observePills().first().single()
+        assertEquals(9, restored.stock) // taken dose already decremented stock in backup
+        assertNotNull(repository.getLog(restored.id, "2026-12-28"))
+        assertEquals(listOf(restored.id), scheduler.scheduled.map { it.id })
+    }
+
+    @Test
+    fun importBackup_mergeSkipsDuplicatesAndAddsMissing() = runBlocking {
+        val id = repository.savePill(newPill(stock = 10))
+        repository.takeDose(repository.getPill(id)!!, today)
+        val backup = repository.exportBackup()
+
+        val resultSame = repository.importBackup(backup, merge = true)
+        assertEquals(0, resultSame.pillsAdded)
+        assertEquals(1, resultSame.pillsUpdated)
+        assertEquals(0, resultSame.logsAdded)
+        assertEquals(1, repository.observeAllLogs().first().size)
+
+        // Merge a backup containing a different medicine plus a log for it.
+        val extra = Pill(
+            id = 1,
+            name = "Vitamin D",
+            dosage = "1 tablet",
+            category = ScheduleUtils.CATEGORY_MORNING,
+            hour = 8,
+            minute = 0,
+            stock = 5,
+            createdAt = nowMillis
+        )
+        val freshRepo = PillRepository(FakePillDao(), FakeScheduler(), clock = { nowMillis }, zone = utc)
+        val extraBackup = BackupCodec.encode(
+            listOf(extra),
+            listOf(
+                DoseLog(
+                    pillId = 1,
+                    pillName = "Vitamin D",
+                    dateKey = "2026-12-28",
+                    scheduledAt = nowMillis,
+                    loggedAt = nowMillis,
+                    status = DoseLog.STATUS_TAKEN,
+                    stockAdjusted = true
+                )
+            ),
+            password = null,
+            exportedAt = nowMillis
+        )
+        // Import the original backup + extra into a fresh repo in merge mode.
+        val first = freshRepo.importBackup(backup, merge = true)
+        assertEquals(1, first.pillsAdded)
+        assertEquals(1, first.logsAdded)
+        val added = freshRepo.importBackup(extraBackup, merge = true)
+        assertEquals(1, added.pillsAdded)
+        assertEquals(1, added.logsAdded)
+        assertEquals(setOf("Aspirin", "Vitamin D"), freshRepo.observePills().first().map { it.name }.toSet())
+        assertEquals(2, freshRepo.observeAllLogs().first().size)
+    }
+
+    @Test
+    fun importBackup_wrongPasswordFailsWithoutChangingData() = runBlocking {
+        val id = repository.savePill(newPill())
+        repository.takeDose(repository.getPill(id)!!, today)
+        val backup = repository.exportBackup(password = "correct")
+
+        val failure = runCatching { repository.importBackup(backup, password = "wrong", merge = false) }
+        assertTrue(failure.isFailure)
+        assertEquals(1, repository.observePills().first().size)
+        assertEquals(1, repository.observeAllLogs().first().size)
     }
 }

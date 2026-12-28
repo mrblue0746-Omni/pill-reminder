@@ -141,4 +141,66 @@ class PillRepository(
             if (pill.asNeeded || pill.daysOfWeek == 0) scheduler.cancel(pill.id) else scheduler.schedule(pill)
         }
     }
+
+    /** Serialises all medicines and dose logs into a plain or password-encrypted backup string. */
+    suspend fun exportBackup(password: String? = null): String =
+        BackupCodec.encode(dao.getAllPills(), dao.getAllLogs(), password)
+
+    /**
+     * Restores a backup. When [merge] is false local data is replaced in one transaction.
+     * When [merge] is true matching medicines are reused and duplicate dose logs are skipped.
+     */
+    suspend fun importBackup(text: String, password: String? = null, merge: Boolean = false): BackupImportResult {
+        val payload = BackupCodec.decode(text, password)
+        if (!merge) {
+            dao.getAllPills().forEach { scheduler.cancel(it.id) }
+            dao.replaceAllData(payload.pills, payload.logs)
+            rescheduleAll()
+            return BackupImportResult(
+                pillsAdded = payload.pills.size,
+                pillsUpdated = 0,
+                logsAdded = payload.logs.size
+            )
+        }
+
+        val existingPills = dao.getAllPills().toMutableList()
+        val existingLogs = dao.getAllLogs()
+        val idMap = mutableMapOf<Long, Long>()
+        var pillsAdded = 0
+        var pillsUpdated = 0
+        payload.pills.forEach { incoming ->
+            val match = existingPills.firstOrNull { sameMedicine(it, incoming) }
+            if (match != null) {
+                idMap[incoming.id] = match.id
+                pillsUpdated++
+            } else {
+                val newId = dao.upsertPill(incoming.copy(id = 0L))
+                idMap[incoming.id] = newId
+                existingPills.add(incoming.copy(id = newId))
+                pillsAdded++
+            }
+        }
+
+        val existingLogKeys = existingLogs.map { it.pillId to it.dateKey }.toMutableSet()
+        var logsAdded = 0
+        payload.logs.forEach { log ->
+            val mappedPillId = idMap[log.pillId] ?: return@forEach
+            val key = mappedPillId to log.dateKey
+            if (existingLogKeys.add(key)) {
+                dao.upsertLog(log.copy(id = 0L, pillId = mappedPillId))
+                logsAdded++
+            }
+        }
+        rescheduleAll()
+        return BackupImportResult(pillsAdded, pillsUpdated, logsAdded)
+    }
+
+    private fun sameMedicine(a: Pill, b: Pill): Boolean =
+        a.name.trim().equals(b.name.trim(), ignoreCase = true) &&
+            a.dosage.trim().equals(b.dosage.trim(), ignoreCase = true) &&
+            a.category == b.category &&
+            a.hour == b.hour &&
+            a.minute == b.minute &&
+            a.daysOfWeek == b.daysOfWeek &&
+            a.asNeeded == b.asNeeded
 }

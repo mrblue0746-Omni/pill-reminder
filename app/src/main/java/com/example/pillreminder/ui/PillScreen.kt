@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -102,6 +103,7 @@ fun PillScreen(viewModel: PillViewModel) {
     val todayListState = rememberLazyListState()
     val medicinesListState = rememberLazyListState()
     val historyListState = rememberLazyListState()
+    val settingsListState = rememberLazyListState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -117,7 +119,7 @@ fun PillScreen(viewModel: PillViewModel) {
             PillBottomBar(selectedTab = selectedTab, onSelect = viewModel::selectTab)
         },
         floatingActionButton = {
-            if (selectedTab != PillViewModel.TAB_HISTORY) {
+            if (selectedTab != PillViewModel.TAB_HISTORY && selectedTab != PillViewModel.TAB_SETTINGS) {
                 FloatingActionButton(
                     onClick = { showAddDialog = true },
                     shape = RoundedCornerShape(18.dp),
@@ -150,6 +152,10 @@ fun PillScreen(viewModel: PillViewModel) {
                         logs = historyLogs,
                         today = today,
                         listState = historyListState
+                    )
+                    PillViewModel.TAB_SETTINGS -> SettingsScreen(
+                        viewModel = viewModel,
+                        listState = settingsListState
                     )
                     else -> TodayScreen(
                         pills = pills,
@@ -232,6 +238,7 @@ private fun PillTopBar(selectedTab: Int, pillCount: Int, onShowReliability: () -
     val title = when (selectedTab) {
         PillViewModel.TAB_MEDICINES -> "My medicines"
         PillViewModel.TAB_HISTORY -> "Progress"
+        PillViewModel.TAB_SETTINGS -> "Settings"
         else -> "Today"
     }
     Column {
@@ -282,7 +289,8 @@ private fun PillBottomBar(selectedTab: Int, onSelect: (Int) -> Unit) {
         val items = listOf(
             Triple(PillViewModel.TAB_TODAY, "Today", Icons.Default.Home),
             Triple(PillViewModel.TAB_MEDICINES, "Medicines", Icons.Default.List),
-            Triple(PillViewModel.TAB_HISTORY, "History", Icons.Default.DateRange)
+            Triple(PillViewModel.TAB_HISTORY, "History", Icons.Default.DateRange),
+            Triple(PillViewModel.TAB_SETTINGS, "Settings", Icons.Default.Settings)
         )
         items.forEach { (index, label, icon) ->
             NavigationBarItem(

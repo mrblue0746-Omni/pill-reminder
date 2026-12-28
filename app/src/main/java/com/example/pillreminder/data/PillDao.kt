@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -20,8 +21,14 @@ interface PillDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPill(pill: Pill): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPills(pills: List<Pill>)
+
     @Query("DELETE FROM pills WHERE id = :pillId")
     suspend fun deletePillById(pillId: Long)
+
+    @Query("DELETE FROM pills")
+    suspend fun deleteAllPills()
 
     @Query("UPDATE pills SET stock = stock - 1 WHERE id = :pillId AND stock > 0")
     suspend fun decrementStock(pillId: Long): Int
@@ -41,6 +48,9 @@ interface PillDao {
     @Query("SELECT * FROM dose_logs ORDER BY loggedAt DESC")
     fun observeAllLogs(): Flow<List<DoseLog>>
 
+    @Query("SELECT * FROM dose_logs ORDER BY loggedAt DESC")
+    suspend fun getAllLogs(): List<DoseLog>
+
     @Query("SELECT * FROM dose_logs WHERE dateKey >= :minDateKey ORDER BY loggedAt DESC")
     fun observeLogsSince(minDateKey: String): Flow<List<DoseLog>>
 
@@ -50,9 +60,24 @@ interface PillDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLog(log: DoseLog): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLogs(logs: List<DoseLog>)
+
     @Query("DELETE FROM dose_logs WHERE pillId = :pillId AND dateKey = :dateKey")
     suspend fun deleteLog(pillId: Long, dateKey: String)
 
     @Query("DELETE FROM dose_logs WHERE pillId = :pillId")
     suspend fun deleteLogsForPill(pillId: Long)
+
+    @Query("DELETE FROM dose_logs")
+    suspend fun deleteAllLogs()
+
+    /** Replaces all local pills and dose history in one transaction (used by restore). */
+    @Transaction
+    suspend fun replaceAllData(pills: List<Pill>, logs: List<DoseLog>) {
+        deleteAllLogs()
+        deleteAllPills()
+        insertPills(pills)
+        insertLogs(logs)
+    }
 }

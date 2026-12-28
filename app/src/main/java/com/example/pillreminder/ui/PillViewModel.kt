@@ -1,6 +1,7 @@
 package com.example.pillreminder.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pillreminder.PillApp
@@ -8,6 +9,7 @@ import com.example.pillreminder.data.DoseLog
 import com.example.pillreminder.data.Pill
 import com.example.pillreminder.receiver.ReminderNotifications
 import com.example.pillreminder.util.ScheduleUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -142,6 +145,43 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun exportBackup(uri: Uri, password: String?) {
+        viewModelScope.launch {
+            runCatching {
+                val json = repository.exportBackup(password?.takeIf { it.isNotEmpty() })
+                withContext(Dispatchers.IO) {
+                    val stream = app.contentResolver.openOutputStream(uri, "wt")
+                        ?: error("Could not open the selected file for writing")
+                    stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                }
+            }.onSuccess {
+                _message.value = if (password.isNullOrEmpty()) "Backup saved" else "Encrypted backup saved"
+            }.onFailure { error ->
+                _message.value = "Backup failed: ${error.message ?: "unknown error"}"
+            }
+        }
+    }
+
+    fun importBackup(uri: Uri, password: String?, merge: Boolean) {
+        viewModelScope.launch {
+            runCatching {
+                val text = withContext(Dispatchers.IO) {
+                    app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                        ?: error("Could not read the selected file")
+                }
+                repository.importBackup(text, password?.takeIf { it.isNotEmpty() }, merge)
+            }.onSuccess { result ->
+                _message.value = if (merge) {
+                    "Restored: ${result.pillsAdded} new medicines, ${result.pillsUpdated} already present, ${result.logsAdded} new history entries"
+                } else {
+                    "Restored ${result.pillsAdded} medicines and ${result.logsAdded} history entries"
+                }
+            }.onFailure { error ->
+                _message.value = "Restore failed: ${error.message ?: "unknown error"}"
+            }
+        }
+    }
+
     fun clearMessage() {
         _message.value = null
     }
@@ -150,6 +190,7 @@ class PillViewModel(application: Application) : AndroidViewModel(application) {
         const val TAB_TODAY = 0
         const val TAB_MEDICINES = 1
         const val TAB_HISTORY = 2
+        const val TAB_SETTINGS = 3
         const val HISTORY_DAYS = 30
     }
 }
